@@ -1,0 +1,57 @@
+name: Daily Regulatory Digest
+
+on:
+  schedule:
+    # 07:30 TRT (UTC+3) every weekday
+    - cron: "30 4 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      sector:
+        description: "Target sector (fintech, ecommerce, saas, healthcare, energy, ai_privacy)"
+        required: false
+        default: "fintech"
+      live:
+        description: "Fetch live resmigazete.gov.tr (true) or run demo dataset (false)"
+        required: false
+        default: "true"
+      lang:
+        description: "Output language (en or tr)"
+        required: false
+        default: "en"
+
+jobs:
+  daily-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install package
+        run: uv sync
+
+      - name: Run daily regulatory digest & dispatch webhooks
+        env:
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'demo' }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          SECTOR="${{ github.event.inputs.sector || vars.DEFAULT_SECTOR || 'fintech' }}"
+          LANG_CODE="${{ github.event.inputs.lang || vars.OUTPUT_LANGUAGE || 'en' }}"
+          LIVE_FLAG=""
+          if [ "${{ github.event.inputs.live || 'true' }}" = "true" ]; then
+            LIVE_FLAG="--live"
+          fi
+          uv run reg-radar digest --sector "$SECTOR" --lang "$LANG_CODE" $LIVE_FLAG --notify || \
+            uv run reg-radar digest --sector "$SECTOR" --lang "$LANG_CODE" --notify

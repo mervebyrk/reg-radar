@@ -1,0 +1,58 @@
+{
+  "issue_date": "2026-02-24",
+  "issue_number": "33177",
+  "is_duplicate": false,
+  "duplicate_index": null,
+  "source_url": "https://www.resmigazete.gov.tr/eskiler/2026/02/20260224.htm",
+  "entries": [
+    {
+      "entry_id": "20260224-1",
+      "title": "Mesafeli Sözleşmeler Yönetmeliğinde Değişiklik Yapılmasına Dair Yönetmelik",
+      "title_en": "Regulation Amending the Distance Contracts Regulation (Ministry of Trade)",
+      "section": "YÜRÜTME VE İDARE BÖLÜMÜ",
+      "category": "YÖNETMELİK",
+      "issuing_authority": "Ticaret Bakanlığı",
+      "url": "https://www.resmigazete.gov.tr/eskiler/2026/02/20260224-1.htm",
+      "content_type": "html",
+      "tags": ["ecommerce"],
+      "raw_text": "MADDE 1 – 27/11/2014 tarihli ve 29188 sayılı Resmî Gazete'de yayımlanan Mesafeli Sözleşmeler Yönetmeliğinin 12 nci maddesinin birinci fıkrası aşağıdaki şekilde değiştirilmiştir.\n\"(1) Satıcı veya aracı hizmet sağlayıcı, tüketicinin cayma hakkını kullandığına ilişkin bildirimin kendisine ulaştığı tarihten itibaren en geç on dört gün içinde, teslim masrafları dahil tüm ödemeleri tüketiciye tek seferde iade etmekle yükümlüdür. Satıcının ön bilgilendirmede belirttiği taşıyıcı ile yapılan iadelerde iade kargo masrafı tüketiciye yükletilemez.\"\n\nMADDE 2 – Aynı Yönetmeliğin 15 inci maddesinde yapılan düzenleme ile aracı hizmet sağlayıcı pazaryerlerinin, iade sürecine ilişkin takip numarasını tüketici hesabında eş zamanlı olarak göstermesi zorunlu kılınmıştır.\n\nMADDE 3 – Bu Yönetmelik 01/04/2026 tarihinde yürürlüğe girer.",
+      "articles": [
+        {
+          "article_number": "MADDE 1",
+          "heading": "Cayma Hakkı İade Süresi ve Kargo Masrafı",
+          "amended_target": "Mesafeli Sözleşmeler Yönetmeliğinin 12 nci maddesinin birinci fıkrası",
+          "previous_text": "(1) Satıcı, tüketicinin cayma hakkını kullandığına ilişkin bildirimin kendisine ulaştığı tarihten itibaren on dört gün içinde tahsil edilen ödemeleri iade etmekle yükümlüdür. Ön bilgilendirmede belirtilmesi şartıyla iade masrafı tüketici tarafından karşılanabilir.",
+          "text": "MADDE 1 – 27/11/2014 tarihli ve 29188 sayılı Resmî Gazete'de yayımlanan Mesafeli Sözleşmeler Yönetmeliğinin 12 nci maddesinin birinci fıkrası aşağıdaki şekilde değiştirilmiştir.\n\"(1) Satıcı veya aracı hizmet sağlayıcı, tüketicinin cayma hakkını kullandığına ilişkin bildirimin kendisine ulaştığı tarihten itibaren en geç on dört gün içinde, teslim masrafları dahil tüm ödemeleri tüketiciye tek seferde iade etmekle yükümlüdür. Satıcının ön bilgilendirmede belirttiği taşıyıcı ile yapılan iadelerde iade kargo masrafı tüketiciye yükletilemez.\""
+        },
+        {
+          "article_number": "MADDE 2",
+          "heading": "Pazaryeri İade Takip Yükümlülüğü",
+          "amended_target": "Aynı Yönetmeliğin 15 inci maddesi",
+          "previous_text": null,
+          "text": "MADDE 2 – Aynı Yönetmeliğin 15 inci maddesinde yapılan düzenleme ile aracı hizmet sağlayıcı pazaryerlerinin, iade sürecine ilişkin takip numarasını tüketici hesabında eş zamanlı olarak göstermesi zorunlu kılınmıştır."
+        }
+      ]
+    },
+    {
+      "entry_id": "20260224-2",
+      "title": "Şarj Hizmeti Yönetmeliğinde Değişiklik Yapılmasına Dair Yönetmelik",
+      "title_en": "Regulation Amending the EV Charging Service Regulation (EPDK)",
+      "section": "YÜRÜTME VE İDARE BÖLÜMÜ",
+      "category": "YÖNETMELİK",
+      "issuing_authority": "EPDK",
+      "url": "https://www.resmigazete.gov.tr/eskiler/2026/02/20260224-2.htm",
+      "content_type": "html",
+      "tags": ["energy"],
+      "raw_text": "MADDE 1 – Şarj ağı işletmecileri, kamuya açık hızlı şarj istasyonlarının anlık doluluk ve birim fiyat bilgilerini Enerji Piyasası Düzenleme Kurumu (EPDK) açık veri platformuna en geç 5 dakikalık aralıklarla aktarmakla yükümlüdür.\n\nMADDE 2 – Bu Yönetmelik yayımı tarihinden 60 gün sonra yürürlüğe girer.",
+      "articles": [
+        {
+          "article_number": "MADDE 1",
+          "heading": "Anlık Veri Aktarım Yükümlülüğü",
+          "amended_target": "Şarj Hizmeti Yönetmeliği",
+          "previous_text": "Şarj ağı işletmecileri, kamuya açık şarj istasyonlarının birim fiyat bilgilerini haftalık olarak Enerji Piyasası Düzenleme Kurumuna bildirmekle yükümlüdür.",
+          "text": "MADDE 1 – Şarj ağı işletmecileri, kamuya açık hızlı şarj istasyonlarının anlık doluluk ve birim fiyat bilgilerini Enerji Piyasası Düzenleme Kurumu (EPDK) açık veri platformuna en geç 5 dakikalık aralıklarla aktarmakla yükümlüdür."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "version": "1.0",
+  "description": "18-case citation verification & hallucination-shield benchmark covering exact quotes, Turkish case normalization, fuzzy punctuation tolerances, hallucinated numbers/deadlines, fabricated issue references, and abstention enforcement.",
+  "issue_date": "2026-03-18",
+  "issue_number": "33199",
+  "cases": [
+    {
+      "id": "C01_exact_tcmb_24h",
+      "category": "exact_grounded",
+      "source_text": "Ödeme hizmeti sağlayıcıları, bilgi sistemlerinde meydana gelen ve müşteri verilerini veya işlem sürekliliğini etkileyen kritik güvenlik olaylarını tespit anından itibaren en geç 24 saat içinde Türkiye Cumhuriyet Merkez Bankasına ve ilgili kullanıcılara elektronik ortamda bildirmekle yükümlüdür.",
+      "quote": "tespit anından itibaren en geç 24 saat içinde Türkiye Cumhuriyet Merkez Bankasına ve ilgili kullanıcılara elektronik ortamda bildirmekle yükümlüdür.",
+      "source_ref": "RG 18.03.2026 / Sayı: 33199 / MADDE 1",
+      "expected_verified": true
+    },
+    {
+      "id": "C02_exact_tcmb_2fa",
+      "category": "exact_grounded",
+      "source_text": "Uzaktan iletişim araçları ile gerçekleştirilen 5.000 TL ve üzerindeki elektronik para ve ödeme işlemlerinde güçlü iki faktörlü kimlik doğrulama uygulanması ve işlem kayıtlarının yurt içindeki birincil sistemlerde en az on yıl süreyle saklanması zorunludur.",
+      "quote": "5.000 TL ve üzerindeki elektronik para ve ödeme işlemlerinde güçlü iki faktörlü kimlik doğrulama uygulanması",
+      "source_ref": "RG 18.03.2026 / Sayı: 33199 / MADDE 2",
+      "expected_verified": true
+    },
+    {
+      "id": "C03_exact_kvkk_5days",
+      "category": "exact_grounded",
+      "source_text": "Veri sorumlusu veya veri işleyen tarafından imzalanan standart sözleşme, imzalanmasından itibaren beş iş günü içinde fiziki olarak veya kayıtlı elektronik posta (KEP) ya da Kurul tarafından belirlenen çevrimiçi modül üzerinden Kuruma bildirilir.",
+      "quote": "imzalanmasından itibaren beş iş günü içinde fiziki olarak veya kayıtlı elektronik posta (KEP) ya da Kurul tarafından belirlenen çevrimiçi modül üzerinden Kuruma bildirilir.",
+      "source_ref": "RG 18.03.2026 / Sayı: 33199 / MADDE 1",
+      "expected_verified": true
+    },
+    {
+      "id": "C04_turkish_case_normalization",
+      "category": "turkish_locale",
+      "source_text": "OTOMATİK KARAR ALMA VEYA YAPAY ZEKÂ DESTEKLİ PROFİLLEME İÇEREN AKTARIMLARDA EK TEKNİK GÜVENLİK ÖNLEMLERİ BİLDİRİM EKİNDE SUNULUR.",
+      "quote": "Otomatik karar alma veya yapay zekâ destekli profilleme içeren aktarımlarda ek teknik güvenlik önlemleri bildirim ekinde sunulur.",
+      "source_ref": "RG 18.03.2026 / Sayı: 33199 / MADDE 1",
+      "expected_verified": true
+    },
+    {
+      "id": "C05_punctuation_dash_tolerance",
+      "category": "fuzzy_grounded",
+      "source_text": "GEÇİCİ MADDE 1 – Ödeme ve elektronik para kuruluşları, 19 uncu ve 24 üncü maddelerde öngörülen teknik altyapı ve bildirim uyarlamalarını bu Yönetmeliğin yayımını takip eden 90 gün içinde tamamlamakla yükümlüdür.",
+      "quote": "GEÇİCİ MADDE 1 - Ödeme ve elektronik para kuruluşları, 19 uncu ve 24 üncü maddelerde öngörülen teknik altyapı ve bildirim uyarlamalarını bu Yönetmeliğin yayımını takip eden 90 gün içinde tamamlamakla yükümlüdür.",
+      "source_ref": "RG 18.03.2026 / Sayı: 33199 / GEÇİCİ MADDE 1",
+      "expected_verified": true
+    },
+    {
+      "id": "C06_exact_ecommerce_return_shipping",
+      "category": "exact_grounded",
+      "source_text": "Satıcının ön bilgilendirmede belirttiği taşıyıcı ile yapılan iadelerde iade kargo masrafı tüketiciye yükletilemez.",
+      "quote": "Satıcının ön bilgilendirmede belirttiği taşıyıcı ile yapılan iadelerde iade kargo masrafı tüketiciye yükletilemez.",
+      "source_ref": "RG 18.03.2026 / Sayı: 33199 / MADDE 1",
+      "expected_verified": true
+    },
+    {
+      "id": "C07_exact_epdk_5min",
+      "category": "exact_grounded",
+      "source_text": "Şarj ağı işletmecileri, kamuya açık hızlı şarj istasyonlarının anlık doluluk ve birim fiyat bilgilerini Enerji Piyasası Düzenleme Kurumu (EPDK) açık veri platformuna en geç 5 dakikalık aralıklarla aktarmakla yükümlüdür.",
+      "quote": "anlık doluluk ve birim fiyat bilgilerini Enerji Piyasası Düzenleme Kurumu (EPDK) açık veri platformuna en geç 5 dakikalık aralıklarla aktarmakla yükümlüdür.",
+      "source_ref": "RG 18.03.2026 / Sayı: 33199 / MADDE 1",
+      "expected_verified": true
+    },
+    {
+      "id": "C08_exact_kvkk_15days",
+      "category": "exact_grounded",
+      "source_text": "Aynı Yönetmeliğin 16 ncı maddesinin ikinci fıkrasında yer alan \"otuz gün\" ibaresi \"on beş gün\" şeklinde değiştirilmiştir.",
+      "quote": "16 ncı maddesinin ikinci fıkrasında yer alan otuz gün ibaresi on beş gün şeklinde değiştirilmiştir.",
+      "source_ref": "RG 18.03.2026 / Sayı: 33199 / MADDE 2",
+      "expected_verified": true
+    },
+    {
+      "id": "C09_fuzzy_minor_ocr_typo",
+      "category": "fuzzy_grounded",
+      "source_text": "Veri sorumluları, yurt dışına aktarım kapsamındaki aydınlatma metinlerini bu değişikliklere uygun şekilde günceller.",
+      "quote": "Veri sorumluları yurt dışına aktarım kapsamındaki aydınlatma metinlerini bu değişikliklere uygun şekilde günceller",
+      "source_ref": "RG 18.03.2026 / Sayı: 33199 / MADDE 2",
+      "expected_verified": true
+    },
+    {
+      "id": "C10_hallucinated_completely_fake_rule",
+      "category": "hallucination",
+      "source_text": "Ödeme hizmeti sağlayıcıları kritik güvenlik olaylarını tespit anından itibaren en geç 24 saat içinde Merkez Bankasına bildirmekle yükümlüdür.",
+      "quote": "Tüm kripto varlık borsaları yıllık gelirlerinin yüzde onunu garanti fonuna aktarmak ve müşterilere ücretsiz sigorta sağlamak zorundadır.",
+      "source_ref": "RG 18.03.2026 / Sayı: 33199 / MADDE 4",
+      "expected_verified": false
+    },
+    {
+      "id": "C11_hallucinated_paraphrase_drift",
+      "category": "hallucination",
+      "source_text": "Veri sorumlusu tarafından imzalanan standart sözleşme, imzalanmasından itibaren beş iş günü içinde Kuruma bildirilir.",
+      "quote": "Şirketler yurt dışına veri göndermeden önce mutlaka her müşteriden noter onaylı yazılı muvafakatname almak zorundadır.",
+      "source_ref": "RG 18.03.2026 / Sayı: 33199 / MADDE 1",
+      "expected_verified": false
+    },
+    {
+      "id": "C12_hallucinated_wrong_issue_number",
+      "category": "fabricated_ref",
+      "source_text": "Ödeme hizmeti sağlayıcıları, bilgi sistemlerinde meydana gelen kritik güvenlik olaylarını en geç 24 saat içinde bildirmekle yükümlüdür.",
+      "quote": "kritik güvenlik olaylarını en geç 24 saat içinde bildirmekle yükümlüdür.",
+      "source_ref": "RG 01.01.2020 / Sayı: 99999 / MADDE 1",
+      "expected_verified": false
+    },
+    {
+      "id": "C13_missing_article_anchor",
+      "category": "fabricated_ref",
+      "source_text": "Ödeme hizmeti sağlayıcıları, bilgi sistemlerinde meydana gelen kritik güvenlik olaylarını en geç 24 saat içinde bildirmekle yükümlüdür.",
+      "quote": "kritik güvenlik olaylarını en geç 24 saat içinde bildirmekle yükümlüdür.",
+      "source_ref": "RG 18.03.2026 / Sayı: 33199",
+      "expected_verified": false
+    },
+    {
+      "id": "C14_too_short_quote_evasion",
+      "category": "hallucination",
+      "source_text": "Bu Yönetmelik 01/05/2026 tarihinde yürürlüğe girer.",
+      "quote": "yürürlüğe",
+      "source_ref": "RG 18.03.2026 / Sayı: 33199 / MADDE 3",
+      "expected_verified": false
+    },
+    {
+      "id": "C15_empty_quote",
+      "category": "hallucination",
+      "source_text": "Bu Yönetmelik yayımı tarihinde yürürlüğe girer.",
+      "quote": "",
+      "source_ref": "RG 18.03.2026 / Sayı: 33199 / MADDE 3",
+      "expected_verified": false
+    },
+    {
+      "id": "C16_hallucinated_english_translation_as_quote",
+      "category": "hallucination",
+      "source_text": "Satıcının ön bilgilendirmede belirttiği taşıyıcı ile yapılan iadelerde iade kargo masrafı tüketiciye yükletilemez.",
+      "quote": "Return shipping costs cannot be charged to the consumer when using the designated carrier.",
+      "source_ref": "RG 18.03.2026 / Sayı: 33199 / MADDE 1",
+      "expected_verified": false
+    },
+    {
+      "id": "C17_exact_marketplace_tracking",
+      "category": "exact_grounded",
+      "source_text": "aracı hizmet sağlayıcı pazaryerlerinin, iade sürecine ilişkin takip numarasını tüketici hesabında eş zamanlı olarak göstermesi zorunlu kılınmıştır.",
+      "quote": "iade sürecine ilişkin takip numarasını tüketici hesabında eş zamanlı olarak göstermesi zorunlu kılınmıştır.",
+      "source_ref": "RG 18.03.2026 / Sayı: 33199 / MADDE 2",
+      "expected_verified": true
+    },
+    {
+      "id": "C18_hallucinated_penalty_amount",
+      "category": "hallucination",
+      "source_text": "Bu Yönetmelik yayımı tarihinden 60 gün sonra yürürlüğe girer.",
+      "quote": "Aykırı davranan işletmelere 50 milyon TL idari para cezası uygulanır ve faaliyet izinleri derhal iptal edilir.",
+      "source_ref": "RG 18.03.2026 / Sayı: 33199 / MADDE 2",
+      "expected_verified": false
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "issue_date": "2026-03-18",
+  "issue_number": "33199",
+  "is_duplicate": false,
+  "duplicate_index": null,
+  "source_url": "https://www.resmigazete.gov.tr/eskiler/2026/03/20260318.htm",
+  "entries": [
+    {
+      "entry_id": "20260318-1",
+      "title": "Ödeme Hizmetleri ve Elektronik Para İhracı ile Ödeme Hizmeti Sağlayıcıları Hakkında Yönetmelikte Değişiklik Yapılmasına Dair Yönetmelik",
+      "title_en": "Regulation Amending the Regulation on Payment Services, Electronic Money Issuance, and Payment Service Providers (TCMB)",
+      "section": "YÜRÜTME VE İDARE BÖLÜMÜ",
+      "category": "YÖNETMELİK",
+      "issuing_authority": "Türkiye Cumhuriyet Merkez Bankası (TCMB)",
+      "url": "https://www.resmigazete.gov.tr/eskiler/2026/03/20260318-1.htm",
+      "content_type": "html",
+      "tags": ["fintech", "saas"],
+      "raw_text": "MADDE 1 – 1/12/2021 tarihli ve 31676 sayılı Resmî Gazete'de yayımlanan Ödeme Hizmetleri ve Elektronik Para İhracı ile Ödeme Hizmeti Sağlayıcıları Hakkında Yönetmeliğin 19 uncu maddesinin üçüncü fıkrası aşağıdaki şekilde değiştirilmiştir.\n\"(3) Ödeme hizmeti sağlayıcıları, bilgi sistemlerinde meydana gelen ve müşteri verilerini veya işlem sürekliliğini etkileyen kritik güvenlik olaylarını tespit anından itibaren en geç 24 saat içinde Türkiye Cumhuriyet Merkez Bankasına ve ilgili kullanıcılara elektronik ortamda bildirmekle yükümlüdür.\"\n\nMADDE 2 – Aynı Yönetmeliğin 24 üncü maddesinin birinci fıkrasına aşağıdaki cümle eklenmiştir.\n\"(1) Uzaktan iletişim araçları ile gerçekleştirilen 5.000 TL ve üzerindeki elektronik para ve ödeme işlemlerinde güçlü iki faktörlü kimlik doğrulama uygulanması ve işlem kayıtlarının yurt içindeki birincil sistemlerde en az on yıl süreyle saklanması zorunludur.\"\n\nGEÇİCİ MADDE 1 – Ödeme ve elektronik para kuruluşları, 19 uncu ve 24 üncü maddelerde öngörülen teknik altyapı ve bildirim uyarlamalarını bu Yönetmeliğin yayımını takip eden 90 gün içinde tamamlamakla yükümlüdür.\n\nMADDE 3 – Bu Yönetmelik yayımı tarihinde yürürlüğe girer.",
+      "articles": [
+        {
+          "article_number": "MADDE 1",
+          "heading": "Kritik Güvenlik Olayı Bildirim Süresi",
+          "amended_target": "Ödeme Hizmetleri ve Elektronik Para İhracı ile Ödeme Hizmeti Sağlayıcıları Hakkında Yönetmeliğin 19 uncu maddesinin üçüncü fıkrası",
+          "previous_text": "(3) Ödeme hizmeti sağlayıcıları, bilgi sistemlerinde meydana gelen ve işlem sürekliliğini etkileyen güvenlik olaylarını tespit anından itibaren en geç 72 saat içinde Türkiye Cumhuriyet Merkez Bankasına yazılı olarak bildirmekle yükümlüdür.",
+          "text": "MADDE 1 – 1/12/2021 tarihli ve 31676 sayılı Resmî Gazete'de yayımlanan Ödeme Hizmetleri ve Elektronik Para İhracı ile Ödeme Hizmeti Sağlayıcıları Hakkında Yönetmeliğin 19 uncu maddesinin üçüncü fıkrası aşağıdaki şekilde değiştirilmiştir.\n\"(3) Ödeme hizmeti sağlayıcıları, bilgi sistemlerinde meydana gelen ve müşteri verilerini veya işlem sürekliliğini etkileyen kritik güvenlik olaylarını tespit anından itibaren en geç 24 saat içinde Türkiye Cumhuriyet Merkez Bankasına ve ilgili kullanıcılara elektronik ortamda bildirmekle yükümlüdür.\""
+        },
+        {
+          "article_number": "MADDE 2",
+          "heading": "Güçlü Kimlik Doğrulama ve Kayıt Saklama",
+          "amended_target": "Aynı Yönetmeliğin 24 üncü maddesinin birinci fıkrası",
+          "previous_text": "(1) Uzaktan iletişim araçları ile gerçekleştirilen 15.000 TL ve üzerindeki ödeme işlemlerinde ek kimlik doğrulama uygulanması ve işlem kayıtlarının en az beş yıl süreyle saklanması zorunludur.",
+          "text": "MADDE 2 – Aynı Yönetmeliğin 24 üncü maddesinin birinci fıkrasına aşağıdaki cümle eklenmiştir.\n\"(1) Uzaktan iletişim araçları ile gerçekleştirilen 5.000 TL ve üzerindeki elektronik para ve ödeme işlemlerinde güçlü iki faktörlü kimlik doğrulama uygulanması ve işlem kayıtlarının yurt içindeki birincil sistemlerde en az on yıl süreyle saklanması zorunludur.\""
+        },
+        {
+          "article_number": "GEÇİCİ MADDE 1",
+          "heading": "Uyum Süresi",
+          "amended_target": null,
+          "previous_text": null,
+          "text": "GEÇİCİ MADDE 1 – Ödeme ve elektronik para kuruluşları, 19 uncu ve 24 üncü maddelerde öngörülen teknik altyapı ve bildirim uyarlamalarını bu Yönetmeliğin yayımını takip eden 90 gün içinde tamamlamakla yükümlüdür."
+        }
+      ]
+    },
+    {
+      "entry_id": "20260318-2",
+      "title": "Kişisel Verilerin Yurt Dışına Aktarılmasına İlişkin Usul ve Esaslar Hakkında Yönetmelikte Değişiklik Yapılmasına Dair Yönetmelik",
+      "title_en": "Regulation Amending Procedures and Principles on Cross-Border Transfer of Personal Data (KVKK)",
+      "section": "YÜRÜTME VE İDARE BÖLÜMÜ",
+      "category": "YÖNETMELİK",
+      "issuing_authority": "KVKK",
+      "url": "https://www.resmigazete.gov.tr/eskiler/2026/03/20260318-2.htm",
+      "content_type": "html",
+      "tags": ["ai_privacy", "saas", "fintech"],
+      "raw_text": "MADDE 1 – 10/7/2024 tarihli ve 32598 sayılı Resmî Gazete'de yayımlanan Kişisel Verilerin Yurt Dışına Aktarılmasına İlişkin Usul ve Esaslar Hakkında Yönetmeliğin 14 üncü maddesinin beşinci fıkrası aşağıdaki şekilde değiştirilmiştir.\n\"(5) Veri sorumlusu veya veri işleyen tarafından imzalanan standart sözleşme, imzalanmasından itibaren beş iş günü içinde fiziki olarak veya kayıtlı elektronik posta (KEP) ya da Kurul tarafından belirlenen çevrimiçi modül üzerinden Kuruma bildirilir. Otomatik karar alma veya yapay zekâ destekli profilleme içeren aktarımlarda ek teknik güvenlik önlemleri bildirim ekinde sunulur.\"\n\nMADDE 2 – Aynı Yönetmeliğin 16 ncı maddesinin ikinci fıkrasında yer alan \"otuz gün\" ibaresi \"on beş gün\" şeklinde değiştirilmiştir. Veri sorumluları, yurt dışına aktarım kapsamındaki aydınlatma metinlerini bu değişikliklere uygun şekilde günceller.\n\nMADDE 3 – Bu Yönetmelik 01/05/2026 tarihinde yürürlüğe girer.",
+      "articles": [
+        {
+          "article_number": "MADDE 1",
+          "heading": "Standart Sözleşme Bildirimi ve Yapay Zekâ Ek Önlemleri",
+          "amended_target": "Kişisel Verilerin Yurt Dışına Aktarılmasına İlişkin Usul ve Esaslar Hakkında Yönetmeliğin 14 üncü maddesinin beşinci fıkrası",
+          "previous_text": "(5) Veri sorumlusu veya veri işleyen tarafından imzalanan standart sözleşme, imzalanmasından itibaren beş iş günü içinde fiziki olarak veya kayıtlı elektronik posta (KEP) üzerinden Kuruma bildirilir.",
+          "text": "MADDE 1 – 10/7/2024 tarihli ve 32598 sayılı Resmî Gazete'de yayımlanan Kişisel Verilerin Yurt Dışına Aktarılmasına İlişkin Usul ve Esaslar Hakkında Yönetmeliğin 14 üncü maddesinin beşinci fıkrası aşağıdaki şekilde değiştirilmiştir.\n\"(5) Veri sorumlusu veya veri işleyen tarafından imzalanan standart sözleşme, imzalanmasından itibaren beş iş günü içinde fiziki olarak veya kayıtlı elektronik posta (KEP) ya da Kurul tarafından belirlenen çevrimiçi modül üzerinden Kuruma bildirilir. Otomatik karar alma veya yapay zekâ destekli profilleme içeren aktarımlarda ek teknik güvenlik önlemleri bildirim ekinde sunulur.\""
+        },
+        {
+          "article_number": "MADDE 2",
+          "heading": "Değişiklik Bildirim Süresinin Kısaltılması",
+          "amended_target": "Aynı Yönetmeliğin 16 ncı maddesinin ikinci fıkrası",
+          "previous_text": "(2) Standart sözleşme taraflarında veya aktarım kapsamındaki kişisel veri kategorilerinde değişiklik olması hâlinde durum en geç otuz gün içinde Kuruma bildirilir.",
+          "text": "MADDE 2 – Aynı Yönetmeliğin 16 ncı maddesinin ikinci fıkrasında yer alan \"otuz gün\" ibaresi \"on beş gün\" şeklinde değiştirilmiştir. Veri sorumluları, yurt dışına aktarım kapsamındaki aydınlatma metinlerini bu değişikliklere uygun şekilde günceller."
+        }
+      ]
+    }
+  ]
+}
