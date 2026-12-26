@@ -55,7 +55,12 @@ def format_digest_markdown(report: ImpactReport) -> str:
                 if item.company_rationale:
                     lines.append(f"   • _Why it matters:_ {item.company_rationale}")
                 lines.append(f"   • _Citation:_ `{item.source_ref}`")
-                lines.append(f"   • _Quote:_ \"{item.quote[:180]}\"")
+                quote_display = (
+                    item.quote
+                    if len(item.quote) <= 450
+                    else item.quote[:450].rsplit(" ", 1)[0] + "..."
+                )
+                lines.append(f'   • _Quote:_ "{quote_display}"')
 
     lines.extend(["", f"_{report.disclaimer}_"])
     return "\n".join(lines)

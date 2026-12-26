@@ -171,6 +171,8 @@ def _render_wrapped_quote(quote_text: str) -> None:
             margin: 4px 0 8px 0;
             font-size: 0.94rem;
             line-height: 1.65;
+            height: auto;
+            overflow: visible;
             white-space: pre-wrap;
             overflow-wrap: anywhere;
             word-break: break-word;

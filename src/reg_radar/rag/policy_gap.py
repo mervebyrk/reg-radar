@@ -129,14 +129,15 @@ _DEMO_GAP_RULES = [
 ]
 
 
-def _pick_sentence(text: str, keywords: list[str], max_chars: int = 230) -> str:
+def _pick_sentence(text: str, keywords: list[str], max_chars: int = 1200) -> str:
+    """Select complete verbatim sentence(s) matching keywords without mid-sentence truncation."""
     sentences = [s.strip() for s in re.split(r"(?<=[.])\s+", text.strip()) if len(s.strip()) >= 20]
     for sent in sentences:
         low = turkish_lower(sent)
         if any(k in low for k in keywords):
-            return sent[:max_chars].rsplit(" ", 1)[0] if len(sent) > max_chars else sent
+            return sent if len(sent) <= max_chars else sent
     first = sentences[0] if sentences else text.strip()
-    return first[:max_chars].rsplit(" ", 1)[0] if len(first) > max_chars else first
+    return first
 
 
 def _build_demo_policy_gap_report(
@@ -288,8 +289,8 @@ class PolicyGapAnalyzer:
             f"{lang_rule}\n"
             "STRICT RULES:\n"
             "1. Only report conflicts directly supported by both documents.\n"
-            "2. `policy_excerpt` MUST be a verbatim substring from the INTERNAL POLICY.\n"
-            "3. `regulation_quote` MUST be a verbatim substring from the OFFICIAL GAZETTE.\n"
+            "2. `policy_excerpt` MUST be a COMPLETE verbatim sentence from the INTERNAL POLICY (never truncated mid-sentence).\n"
+            "3. `regulation_quote` MUST be a COMPLETE verbatim sentence from the OFFICIAL GAZETTE (never truncated mid-sentence).\n"
             f"4. `source_ref` MUST follow '{issue.citation_prefix} / MADDE X'.\n"
             "5. If no real conflict exists, return overall_status='aligned' and empty conflicts[]."
         )

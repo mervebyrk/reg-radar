@@ -302,8 +302,8 @@ def filter_report_items(
     return items
 
 
-def _extract_verbatim_sentence(text: str, max_chars: int = 240) -> str:
-    """Pick a clean, verbatim, substantive sentence directly from an article text."""
+def _extract_verbatim_sentence(text: str, max_chars: int = 1200) -> str:
+    """Pick complete, verbatim substantive sentence(s) from an article without mid-sentence clipping."""
     quoted_clauses = re.findall(r'"([^"]{35,})"', text)
     if quoted_clauses:
         candidate = quoted_clauses[0].strip()
@@ -321,12 +321,21 @@ def _extract_verbatim_sentence(text: str, max_chars: int = 240) -> str:
             if "aşağıdaki şekilde değiştirilmiştir" not in turkish_lower(s)
             and "aşağıdaki cümle eklenmiştir" not in turkish_lower(s)
         ]
-        candidate = substantive[0] if substantive else (sentences[0] if sentences else body)
+        candidate = " ".join(substantive) if substantive else (" ".join(sentences) if sentences else body)
 
-    if len(candidate) > max_chars:
-        cut = candidate[:max_chars].rsplit(" ", 1)[0]
-        return cut.strip()
-    return candidate.strip()
+    if len(candidate) <= max_chars:
+        return candidate.strip()
+
+    # Keep complete sentences within max_chars rather than slicing mid-sentence
+    parts = [s.strip() for s in re.split(r"(?<=[.])\s+", candidate) if s.strip()]
+    assembled = ""
+    for part in parts:
+        trial = f"{assembled} {part}".strip() if assembled else part
+        if len(trial) <= max_chars:
+            assembled = trial
+        else:
+            break
+    return assembled or parts[0]
 
 
 def _extract_deadline(text: str) -> str | None:
@@ -627,7 +636,7 @@ class ImpactAgent:
             "   - 'neutral': informational/procedural update with no net cost or benefit.\n"
             "3. Provide a 0-100 `relevance_score`, a concrete `company_rationale` naming the company, and `matched_profile_factors`.\n"
             "STRICT ANTI-HALLUCINATION RULES:\n"
-            "4. Every action_item MUST include a verbatim `quote` copied character-for-character from TEXT.\n"
+            "4. Every action_item MUST include a COMPLETE verbatim `quote` sentence copied character-for-character from TEXT (never cut off mid-sentence).\n"
             f"5. Every action_item MUST include `source_ref` formatted as '{issue.citation_prefix} / MADDE X' and exact `entry_id`.\n"
             "6. If none of the entries affect this company, set `abstained: true`, explain in `abstention_reason`, and return `action_items: []`."
         )
