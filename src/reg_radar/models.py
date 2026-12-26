@@ -272,11 +272,193 @@ class CitationVerification(BaseModel):
     warning: str | None = None
 
 
+class ImpactDirection(StrEnum):
+    """Whether a regulatory update benefits, burdens, or is neutral to the company."""
+
+    OPPORTUNITY = "opportunity"
+    RISK = "risk"
+    NEUTRAL = "neutral"
+
+
+class CompanyScale(StrEnum):
+    """Organization size band used to evaluate SME exemptions and compliance thresholds."""
+
+    STARTUP = "startup"
+    SCALEUP = "scaleup"
+    ENTERPRISE = "enterprise"
+
+
+ACTIVITY_CATALOG: dict[str, dict[str, str | list[str]]] = {
+    "payment_emoney_license": {
+        "label_en": "Payment / E-Money License (TCMB)",
+        "label_tr": "Ödeme / Elektronik Para Lisansı (TCMB)",
+        "keywords": ["ödeme", "elektronik para", "tcmb", "pos", "ödeme hizmeti"],
+    },
+    "cross_border_data_transfer": {
+        "label_en": "Cross-Border Data Transfers / Global Cloud",
+        "label_tr": "Yurt Dışına Veri Aktarımı / Global Bulut",
+        "keywords": ["yurt dışına", "standart sözleşme", "bulut", "veri aktarımı", "kvkk"],
+    },
+    "ai_automated_profiling": {
+        "label_en": "AI Models / Automated Profiling & Scoring",
+        "label_tr": "Yapay Zekâ / Otomatik Karar & Profilleme",
+        "keywords": ["yapay zekâ", "yapay zeka", "otomatik karar", "profilleme", "algoritma"],
+    },
+    "remote_high_value_tx": {
+        "label_en": "Remote Transactions >= 5,000 TL",
+        "label_tr": "5.000 TL+ Uzaktan İşlemler",
+        "keywords": ["uzaktan iletişim", "5.000 tl", "kimlik doğrulama", "iki faktörlü"],
+    },
+    "b2c_distance_sales": {
+        "label_en": "B2C E-Commerce / Distance Sales",
+        "label_tr": "B2C E-Ticaret / Mesafeli Satış",
+        "keywords": ["mesafeli sözleşme", "cayma hakkı", "tüketici", "iade", "kargo"],
+    },
+    "marketplace_intermediary": {
+        "label_en": "Online Marketplace / Intermediary",
+        "label_tr": "Pazaryeri / Aracı Hizmet Sağlayıcı",
+        "keywords": ["aracı hizmet sağlayıcı", "pazaryeri", "elektronik ticaret"],
+    },
+    "rd_grants_incentives": {
+        "label_en": "R&D, Technopark & Compliance Grants/Incentives",
+        "label_tr": "Ar-Ge, Teknopark & Uyum Teşvik/Hibeleri",
+        "keywords": ["teşvik", "hibe", "destek", "muafiyet", "vergi indirimi", "ar-ge", "teknopark"],
+    },
+    "ev_charging_energy": {
+        "label_en": "EV Charging / Energy Licensing (EPDK)",
+        "label_tr": "Şarj Ağı / Enerji Lisansı (EPDK)",
+        "keywords": ["şarj ağı", "epdk", "enerji", "elektrik", "yenilenebilir"],
+    },
+}
+
+
+class CompanyProfile(BaseModel):
+    """Organization-specific profile used to filter noise and classify benefits vs. risks."""
+
+    company_name: str = Field(default="My Organization")
+    primary_sector: SectorId = SectorId.FINTECH
+    secondary_sectors: list[SectorId] = Field(default_factory=list)
+    scale: CompanyScale = CompanyScale.SCALEUP
+    annual_revenue_band: Literal["under_50m_tl", "50m_to_500m_tl", "over_500m_tl"] = "50m_to_500m_tl"
+    activities: list[str] = Field(
+        default_factory=list,
+        description="Active licenses, operating models, or business flags from ACTIVITY_CATALOG.",
+    )
+    regulators_watched: list[str] = Field(
+        default_factory=list,
+        description="Regulators relevant to this company (e.g., TCMB, KVKK, BDDK, Ticaret Bakanlığı).",
+    )
+    watch_keywords: list[str] = Field(
+        default_factory=list,
+        description="Priority topics, products, or incentives to boost.",
+    )
+    exclude_keywords: list[str] = Field(
+        default_factory=list,
+        description="Irrelevant domains or noise terms to filter out automatically.",
+    )
+    strategic_context: str = Field(
+        default="",
+        description="Brief description of business model and what counts as beneficial vs. harmful.",
+    )
+
+    @property
+    def all_sectors(self) -> list[SectorId]:
+        seen: list[SectorId] = [self.primary_sector]
+        for sec in self.secondary_sectors:
+            if sec not in seen:
+                seen.append(sec)
+        return seen
+
+
+COMPANY_PROFILE_PRESETS: dict[str, CompanyProfile] = {
+    "fintech_startup": CompanyProfile(
+        company_name="Acme Pay Tech A.Ş.",
+        primary_sector=SectorId.FINTECH,
+        secondary_sectors=[SectorId.AI_PRIVACY, SectorId.SAAS],
+        scale=CompanyScale.SCALEUP,
+        annual_revenue_band="50m_to_500m_tl",
+        activities=[
+            "payment_emoney_license",
+            "cross_border_data_transfer",
+            "ai_automated_profiling",
+            "remote_high_value_tx",
+            "rd_grants_incentives",
+        ],
+        regulators_watched=["TCMB", "KVKK", "BDDK", "MASAK", "Sanayi ve Teknoloji Bakanlığı"],
+        watch_keywords=["2FA", "olay bildirimi", "standart sözleşme", "hibe", "teşvik", "siber güvenlik"],
+        exclude_keywords=["orman", "tarım", "hayvancılık", "belediye", "atama", "şarj ağı"],
+        strategic_context=(
+            "Licensed Turkish payment & e-money scale-up using EU cloud analytics and AI fraud scoring; "
+            "processes remote payments averaging 8,000 TL and actively applies for R&D/compliance grants."
+        ),
+    ),
+    "ecommerce_marketplace": CompanyProfile(
+        company_name="Anatolia Market A.Ş.",
+        primary_sector=SectorId.ECOMMERCE,
+        secondary_sectors=[SectorId.AI_PRIVACY],
+        scale=CompanyScale.ENTERPRISE,
+        annual_revenue_band="over_500m_tl",
+        activities=[
+            "b2c_distance_sales",
+            "marketplace_intermediary",
+            "cross_border_data_transfer",
+            "rd_grants_incentives",
+        ],
+        regulators_watched=["Ticaret Bakanlığı", "KVKK", "Rekabet Kurumu"],
+        watch_keywords=["cayma hakkı", "iade", "kargo", "pazaryeri", "tüketici", "destek"],
+        exclude_keywords=["orman", "tarım", "atama", "şarj ağı", "enerji"],
+        strategic_context=(
+            "High-volume B2C e-commerce marketplace managing seller logistics, returns, and consumer refunds."
+        ),
+    ),
+    "ai_saas_b2b": CompanyProfile(
+        company_name="NovaCloud AI Ltd.",
+        primary_sector=SectorId.SAAS,
+        secondary_sectors=[SectorId.AI_PRIVACY],
+        scale=CompanyScale.STARTUP,
+        annual_revenue_band="under_50m_tl",
+        activities=[
+            "cross_border_data_transfer",
+            "ai_automated_profiling",
+            "rd_grants_incentives",
+        ],
+        regulators_watched=["KVKK", "BTK", "Sanayi ve Teknoloji Bakanlığı"],
+        watch_keywords=["yapay zekâ", "bulut", "standart sözleşme", "teknopark", "hibe", "vergi indirimi"],
+        exclude_keywords=["orman", "tarım", "kargo", "cayma hakkı", "atama", "şarj ağı"],
+        strategic_context=(
+            "Technopark-based B2B AI SaaS startup exporting software globally; sensitive to KVKK cross-border "
+            "data rules and actively targeting R&D tax exemptions and cybersecurity compliance grants."
+        ),
+    ),
+}
+
+
 class ActionItem(BaseModel):
     """A single actionable compliance requirement extracted with mandatory source grounding."""
 
     title: str = Field(description="Short imperative compliance action title.")
     description: str = Field(description="Clear explanation of what changed and what teams must do.")
+    impact_direction: ImpactDirection = Field(
+        default=ImpactDirection.RISK,
+        description=(
+            "Whether this regulatory change is a 'risk' (new burden, tighter deadline, cost, penalty), "
+            "'opportunity' (grant, tax relief, simplification, new digital channel), or 'neutral'."
+        ),
+    )
+    relevance_score: int = Field(
+        default=75,
+        ge=0,
+        le=100,
+        description="Company-specific relevance score from 0 to 100.",
+    )
+    company_rationale: str = Field(
+        default="",
+        description="Why this change specifically helps or hurts the configured company profile.",
+    )
+    matched_profile_factors: list[str] = Field(
+        default_factory=list,
+        description="Company profile attributes/regulators/keywords that triggered this item.",
+    )
     severity: Literal["high", "medium", "low"] = "medium"
     deadline: str | None = Field(
         default=None,
@@ -292,6 +474,10 @@ class ActionItem(BaseModel):
         default="",
         description="Source GazetteEntry ID where the quote originates.",
     )
+    issuing_authority: str = Field(
+        default="",
+        description="Regulator or ministry issuing the underlying entry.",
+    )
     verification: CitationVerification | None = Field(
         default=None,
         description="Populated deterministically by guardrails.py after generation.",
@@ -299,13 +485,14 @@ class ActionItem(BaseModel):
 
 
 class ImpactReport(BaseModel):
-    """Structured sectoral regulatory impact analysis report."""
+    """Structured sectoral & company-tailored regulatory impact analysis report."""
 
     issue_date: date
     issue_number: str
     sector: SectorId
+    company_name: str | None = None
     output_language: Literal["en", "tr"] = "en"
-    summary: str = Field(description="Executive summary of how this gazette issue affects the target sector.")
+    summary: str = Field(description="Executive summary of how this gazette issue affects the target company.")
     affected_sectors: list[str] = Field(default_factory=list)
     abstained: bool = Field(
         default=False,
@@ -313,6 +500,10 @@ class ImpactReport(BaseModel):
     )
     abstention_reason: str | None = None
     action_items: list[ActionItem] = Field(default_factory=list)
+    risk_count: int = 0
+    opportunity_count: int = 0
+    neutral_count: int = 0
+    filtered_out_count: int = 0
     verification_rate: float = Field(
         default=1.0,
         ge=0.0,

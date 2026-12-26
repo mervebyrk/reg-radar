@@ -99,7 +99,7 @@ def create_provider(
     if normalized in {"gemini", "google"}:
         return GeminiProvider(
             api_key=api_key or os.getenv("GEMINI_API_KEY", ""),
-            model=model or os.getenv("GEMINI_MODEL", "gemini-helium"),
+            model=model or os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         )
 
     raise ValueError(

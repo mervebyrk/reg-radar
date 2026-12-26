@@ -15,12 +15,13 @@ Every morning, compliance, legal, fintech, and product teams manually scan the T
 
 > *"The phrase in Article 16(2) of Regulation X has been amended from 'thirty days' to 'fifteen days'."*
 
-Existing RegTech solutions are closed-source enterprise SaaS tools that send sensitive corporate policies to third-party clouds. **RegRadar** is a transparent, open-source alternative built around four principles:
+Existing RegTech solutions are closed-source enterprise SaaS tools that send sensitive corporate policies to third-party clouds. **RegRadar** is a transparent, open-source alternative built around five principles:
 
-1. **GitHub-Style Legal Article Diffs** — Side-by-side red/green inline word diffs between old and amended articles, plus automatic numeric/deadline shift detection (`72 saat → 24 saat`, `30 gün → 15 gün`).
-2. **Deterministic Hallucination Shield (`guardrails.py`)** — Every AI-generated action item must emit a verbatim quote and a structured `Resmî Gazete Date / Issue / Article` citation, which is mechanically verified against the source text before rendering. If no relevant change exists, the agent **abstains** instead of guessing.
-3. **Internal Policy Gap Check** — Upload an internal Markdown, TXT, or PDF policy (e.g., KVKK Privacy Notice, Distance Sales Agreement, Security Policy) and flag paragraphs that conflict with new regulatory amendments — with dual-side citation verification.
-4. **Zero-Key Demo + BYOK + 100% Local Ollama** — Explore immediately with bundled demo issues (zero API keys), bring your own cloud key (**OpenAI, Claude, Grok, Gemini**), or run completely air-gapped with **Ollama native JSON-schema structured outputs** (`qwen3`, `qwen2.5`, `llama3.1`, `gemma3`).
+1. **Company Profile Filtering & Risk vs. Opportunity Classification** — Configure your organization's sectors, company scale, active licenses/operations, watched regulators, priority keywords, and noise exclusions (`CompanyProfile`). RegRadar filters out irrelevant gazette noise and separates every applicable clause into **🔴 Risks / Burdens** vs. **🟢 Opportunities / Benefits** (grants, tax exemptions, regulatory relief) with a 0–100 relevance score.
+2. **GitHub-Style Legal Article Diffs** — Side-by-side red/green inline word diffs between old and amended articles, plus automatic numeric/deadline shift detection (`72 saat → 24 saat`, `30 gün → 15 gün`).
+3. **Deterministic Hallucination Shield (`guardrails.py`)** — Every AI-generated action item must emit a verbatim quote and a structured `Resmî Gazete Date / Issue / Article` citation, which is mechanically verified against the source text before rendering. If no relevant change exists, the agent **abstains** instead of guessing.
+4. **Internal Policy Gap Check** — Upload an internal Markdown, TXT, or PDF policy (e.g., KVKK Privacy Notice, Distance Sales Agreement, Security Policy) and flag paragraphs that conflict with new regulatory amendments — with dual-side citation verification.
+5. **Zero-Key Demo + BYOK + 100% Local Ollama** — Explore immediately with bundled demo issues (zero API keys), bring your own cloud key (**Gemini, OpenAI, Claude, Grok**), or run completely air-gapped with **Ollama native JSON-schema structured outputs** (`qwen3`, `qwen2.5`, `llama3.1`, `gemma3`).
 
 ---
 
@@ -75,14 +76,14 @@ uv run streamlit run app/streamlit_app.py
 Or run the CLI digest directly in your terminal:
 
 ```bash
-# Instant offline demo digest (English output, verbatim Turkish legal quotes)
-uv run reg-radar digest --sector fintech --lang en
+# Instant offline demo digest using a saved Company Profile (Risks + Opportunities + Noise filtering)
+uv run reg-radar digest --profile data/demo/company_profile.json --lang en
 
-# Turkish output
-uv run reg-radar digest --sector ai_privacy --lang tr
+# Show ONLY Opportunities (benefits/grants) or ONLY Risks (burdens)
+uv run reg-radar digest --profile data/demo/company_profile.json --direction opportunity --lang tr
 
-# Live Official Gazette fetch from resmigazete.gov.tr
-uv run reg-radar digest --live --sector ecommerce --provider ollama --model qwen3:8b
+# Live Official Gazette fetch with Google Gemini (reads GEMINI_API_KEY from .env)
+uv run reg-radar digest --live --profile data/demo/company_profile.json --provider gemini
 ```
 
 ---
@@ -107,7 +108,7 @@ Supported providers:
 | **OpenAI (BYOK)** | `--provider openai` | OpenAI API | `response_format: json_object` + Pydantic v2 |
 | **Anthropic Claude (BYOK)** | `--provider anthropic` | Anthropic API | Forced `tool_use` JSON schema |
 | **xAI Grok (BYOK)** | `--provider grok` | xAI API | OpenAI-compatible JSON mode |
-| **Google Gemini (BYOK)** | `--provider gemini` | Google Gemini API (`store=false`) | v1 Interactions API `response_format` JSON schema (`gemini-helium`) |
+| **Google Gemini (BYOK)** | `--provider gemini` | Google Gemini API (`store=false`) | v1 Interactions API `response_format` JSON schema (`gemini-3.5-flash-lite` / `gemini-helium`) |
 
 ---
 

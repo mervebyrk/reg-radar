@@ -231,7 +231,7 @@ class GeminiProvider(LLMProvider):
     def __init__(
         self,
         api_key: str,
-        model: str = "gemini-helium",
+        model: str = "gemini-3.5-flash-lite",
         timeout: float = 90.0,
         client: httpx.Client | None = None,
     ) -> None:

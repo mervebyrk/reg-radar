@@ -1,0 +1,38 @@
+{
+  "company_name": "Acme Pay Tech A.Ş.",
+  "primary_sector": "fintech",
+  "secondary_sectors": ["ai_privacy", "saas"],
+  "scale": "scaleup",
+  "annual_revenue_band": "50m_to_500m_tl",
+  "activities": [
+    "payment_emoney_license",
+    "cross_border_data_transfer",
+    "ai_automated_profiling",
+    "remote_high_value_tx",
+    "rd_grants_incentives"
+  ],
+  "regulators_watched": [
+    "TCMB",
+    "KVKK",
+    "BDDK",
+    "MASAK",
+    "Sanayi ve Teknoloji Bakanlığı"
+  ],
+  "watch_keywords": [
+    "2FA",
+    "olay bildirimi",
+    "standart sözleşme",
+    "hibe",
+    "teşvik",
+    "siber güvenlik"
+  ],
+  "exclude_keywords": [
+    "orman",
+    "tarım",
+    "hayvancılık",
+    "belediye",
+    "atama",
+    "şarj ağı"
+  ],
+  "strategic_context": "Licensed Turkish payment & e-money scale-up using EU cloud analytics and AI fraud scoring; processes remote payments averaging 8,000 TL and actively applies for R&D/compliance grants."
+}

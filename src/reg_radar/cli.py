@@ -1,4 +1,4 @@
-"""Command-line interface for RegRadar (daily digest, live fetch, diff, and CI automation)."""
+"""Command-line interface for RegRadar (company-tailored digest, live fetch, diff, CI automation)."""
 
 from __future__ import annotations
 
@@ -7,13 +7,14 @@ import json
 import os
 import sys
 from datetime import date
+from pathlib import Path
 
 from reg_radar.config import load_dotenv
 from reg_radar.ingestion.resmi_gazete import ResmiGazeteClient, load_demo_issue
-from reg_radar.models import SectorId
+from reg_radar.models import CompanyProfile, SectorId
 from reg_radar.notify.webhooks import format_digest_markdown, send_notifications
 from reg_radar.providers.base import create_provider
-from reg_radar.rag.impact_agent import ImpactAgent
+from reg_radar.rag.impact_agent import ImpactAgent, filter_report_items
 
 
 def _cmd_digest(args: argparse.Namespace) -> int:
@@ -24,6 +25,13 @@ def _cmd_digest(args: argparse.Namespace) -> int:
     else:
         issue = load_demo_issue(args.date)
 
+    company_profile: CompanyProfile | None = None
+    if args.profile:
+        profile_path = Path(args.profile)
+        company_profile = CompanyProfile.model_validate_json(
+            profile_path.read_text(encoding="utf-8")
+        )
+
     provider = create_provider(
         args.provider,
         model=args.model,
@@ -33,8 +41,16 @@ def _cmd_digest(args: argparse.Namespace) -> int:
     report = agent.analyze(
         issue,
         SectorId(args.sector),
+        company_profile=company_profile,
         output_language=args.lang,
     )
+
+    if args.direction != "all" or args.min_relevance > 0:
+        report.action_items = filter_report_items(
+            report,
+            direction=args.direction,
+            min_relevance=args.min_relevance,
+        )
 
     if args.format == "json":
         print(report.model_dump_json(indent=2))
@@ -54,16 +70,33 @@ def _cmd_digest(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="reg-radar",
-        description="Citation-verified regulatory monitoring & Official Gazette diff CLI.",
+        description="Citation-verified regulatory monitoring & company impact filter CLI.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    digest = sub.add_parser("digest", help="Generate a sectoral regulatory impact digest.")
+    digest = sub.add_parser("digest", help="Generate a company-tailored regulatory impact digest.")
     digest.add_argument(
         "--sector",
         choices=[s.value for s in SectorId],
         default=os.getenv("DEFAULT_SECTOR", "fintech"),
-        help="Target industry sector profile.",
+        help="Target industry sector profile (ignored if --profile is provided).",
+    )
+    digest.add_argument(
+        "--profile",
+        default=None,
+        help="Path to a CompanyProfile JSON file (e.g., data/demo/company_profile.json).",
+    )
+    digest.add_argument(
+        "--direction",
+        choices=["all", "risk", "opportunity", "neutral"],
+        default="all",
+        help="Filter output to risks (burdens), opportunities (benefits), neutral, or all.",
+    )
+    digest.add_argument(
+        "--min-relevance",
+        type=int,
+        default=0,
+        help="Minimum company relevance score (0-100) to include.",
     )
     digest.add_argument(
         "--date",

@@ -1,37 +1,78 @@
-"""Integration tests for ImpactAgent, PolicyGapAnalyzer, Ollama/Cloud providers, and Demo mode."""
+"""Integration tests for ImpactAgent, CompanyProfile filtering, PolicyGapAnalyzer, Ollama & Gemini."""
 
 from pathlib import Path
 
 import httpx
 
 from reg_radar.ingestion.resmi_gazete import load_demo_issue
-from reg_radar.models import SectorId, VerificationStatus
+from reg_radar.models import (
+    COMPANY_PROFILE_PRESETS,
+    CompanyProfile,
+    ImpactDirection,
+    SectorId,
+    VerificationStatus,
+)
 from reg_radar.providers.cloud import GeminiProvider
 from reg_radar.providers.ollama_local import OllamaProvider
-from reg_radar.rag.impact_agent import ImpactAgent
+from reg_radar.rag.impact_agent import (
+    ImpactAgent,
+    classify_impact_direction,
+    filter_entries_for_profile,
+    filter_report_items,
+)
 from reg_radar.rag.policy_gap import PolicyGapAnalyzer
 
 
-def test_demo_impact_agent_fintech_is_100_percent_verified() -> None:
+def test_company_profile_filters_out_forestry_noise_and_separates_risk_vs_opportunity() -> None:
     issue = load_demo_issue("2026-03-18")
-    agent = ImpactAgent(provider=None)
-    report = agent.analyze(issue, SectorId.FINTECH, output_language="en")
+    profile = COMPANY_PROFILE_PRESETS["fintech_startup"]
 
+    matches, filtered_out = filter_entries_for_profile(issue, profile)
+    matched_ids = [m.entry.entry_id for m in matches]
+    assert "20260318-4" not in matched_ids  # Forestry regulation excluded as noise
+    assert "20260318-1" in matched_ids  # TCMB payment rules
+    assert "20260318-3" in matched_ids  # Fintech/AI 75% compliance grant
+    assert filtered_out >= 1
+
+    report = ImpactAgent(provider=None).analyze(
+        issue, company_profile=profile, output_language="en"
+    )
     assert not report.abstained
-    assert len(report.action_items) >= 2
+    assert report.company_name == "Acme Pay Tech A.Ş."
+    assert report.filtered_out_count >= 1
+    assert report.risk_count >= 2
+    assert report.opportunity_count >= 2
     assert report.verification_rate == 1.0
-    for item in report.action_items:
-        assert item.verification is not None
-        assert item.verification.status == VerificationStatus.VERIFIED_EXACT
+
+    risks_only = filter_report_items(report, direction=ImpactDirection.RISK)
+    opps_only = filter_report_items(report, direction=ImpactDirection.OPPORTUNITY)
+    assert len(risks_only) == report.risk_count
+    assert len(opps_only) == report.opportunity_count
+    assert all(i.impact_direction == ImpactDirection.RISK for i in risks_only)
+    assert all(i.impact_direction == ImpactDirection.OPPORTUNITY for i in opps_only)
 
 
-def test_demo_impact_agent_abstains_for_unrelated_sector() -> None:
+def test_classify_impact_direction_distinguishes_grant_vs_obligation() -> None:
+    grant_text = "Altyapı harcamalarının yüzde 75'i geri ödemesiz hibe olarak desteklenir ve damga vergisinden muaf tutulur."
+    burden_text = "Ödeme kuruluşları kritik olayları en geç 24 saat içinde bildirmekle yükümlüdür ve kayıt saklanması zorunludur."
+    assert classify_impact_direction(grant_text) == ImpactDirection.OPPORTUNITY
+    assert classify_impact_direction(burden_text) == ImpactDirection.RISK
+
+
+def test_demo_impact_agent_abstains_for_unrelated_company_profile() -> None:
     issue = load_demo_issue("2026-03-18")
-    agent = ImpactAgent(provider=None)
-    report = agent.analyze(issue, SectorId.HEALTHCARE, output_language="en")
+    healthcare_profile = CompanyProfile(
+        company_name="MedClinic A.Ş.",
+        primary_sector=SectorId.HEALTHCARE,
+        exclude_keywords=["ödeme", "orman", "hibe"],
+    )
+    report = ImpactAgent(provider=None).analyze(
+        issue, company_profile=healthcare_profile, output_language="en"
+    )
 
     assert report.abstained is True
     assert report.action_items == []
+    assert report.filtered_out_count == len(issue.entries)
     assert report.abstention_reason is not None
 
 
@@ -74,6 +115,10 @@ def test_ollama_provider_native_structured_output_with_mock_http() -> None:
                 '"abstention_reason": null,'
                 '"action_items": [{"title": "Shorten incident SLA to 24h",'
                 '"description": "Update SOC playbooks for TCMB electronic reporting.",'
+                '"impact_direction": "risk",'
+                '"relevance_score": 95,'
+                '"company_rationale": "Increases SOC workload for Acme Pay Tech due to its TCMB payment license.",'
+                '"matched_profile_factors": ["activity:payment_emoney_license", "regulator:TCMB"],'
                 '"severity": "high",'
                 '"deadline": "90 gün",'
                 '"quote": "kritik güvenlik olaylarını tespit anından itibaren en geç 24 saat içinde Türkiye Cumhuriyet Merkez Bankasına ve ilgili kullanıcılara elektronik ortamda bildirmekle yükümlüdür.",'
@@ -91,12 +136,14 @@ def test_ollama_provider_native_structured_output_with_mock_http() -> None:
         model="qwen3:8b",
         client=httpx.Client(transport=httpx.MockTransport(handler)),
     )
-    agent = ImpactAgent(provider=provider)
-    report = agent.analyze(issue, SectorId.FINTECH, output_language="en")
+    report = ImpactAgent(provider=provider).analyze(
+        issue, company_profile=COMPANY_PROFILE_PRESETS["fintech_startup"], output_language="en"
+    )
 
     assert report.provider_name == "ollama/qwen3:8b"
     assert report.verification_rate == 1.0
-    assert len(report.action_items) == 1
+    assert report.risk_count == 1
+    assert report.action_items[0].impact_direction == ImpactDirection.RISK
     assert report.action_items[0].verification is not None
     assert report.action_items[0].verification.status == VerificationStatus.VERIFIED_EXACT
 
@@ -113,17 +160,21 @@ def test_gemini_provider_interactions_v1_uses_header_auth_and_store_false() -> N
                     {
                         "type": "text",
                         "text": (
-                            '{"summary": "KVKK updated cross-border SCC filing rules.",'
-                            '"affected_sectors": ["AI Governance & Data Privacy (KVKK)"],'
+                            '{"summary": "New 75% compliance grant available for Acme Pay Tech.",'
+                            '"affected_sectors": ["Fintech & Payments"],'
                             '"abstained": false,'
                             '"abstention_reason": null,'
-                            '"action_items": [{"title": "File SCCs within 5 business days",'
-                            '"description": "Submit executed SCCs to KVKK within 5 business days.",'
-                            '"severity": "high",'
-                            '"deadline": "beş iş günü içinde",'
-                            '"quote": "imzalanmasından itibaren beş iş günü içinde fiziki olarak veya kayıtlı elektronik posta (KEP) ya da Kurul tarafından belirlenen çevrimiçi modül üzerinden Kuruma bildirilir.",'
+                            '"action_items": [{"title": "Apply for 75% cybersecurity compliance grant",'
+                            '"description": "Submit infrastructure upgrade expenses up to 2.5M TL.",'
+                            '"impact_direction": "opportunity",'
+                            '"relevance_score": 92,'
+                            '"company_rationale": "Directly offsets Acme Pay Tech costs for mandatory 2FA and log retention upgrades.",'
+                            '"matched_profile_factors": ["activity:rd_grants_incentives", "keyword:hibe"],'
+                            '"severity": "medium",'
+                            '"deadline": "30/09/2026",'
+                            '"quote": "altyapı harcamalarının yüzde 75\'i 2.500.000 TL üst limite kadar geri ödemesiz hibe olarak desteklenir.",'
                             '"source_ref": "RG 18.03.2026 / Sayı: 33199 / MADDE 1",'
-                            '"entry_id": "20260318-2"}]}'
+                            '"entry_id": "20260318-3"}]}'
                         ),
                     }
                 ],
@@ -144,10 +195,13 @@ def test_gemini_provider_interactions_v1_uses_header_auth_and_store_false() -> N
         model="gemini-helium",
         client=httpx.Client(transport=httpx.MockTransport(handler)),
     )
-    report = ImpactAgent(provider=provider).analyze(issue, SectorId.AI_PRIVACY, output_language="en")
+    report = ImpactAgent(provider=provider).analyze(
+        issue, company_profile=COMPANY_PROFILE_PRESETS["fintech_startup"], output_language="en"
+    )
 
     assert report.provider_name == "gemini/gemini-helium"
     assert report.verification_rate == 1.0
-    assert len(report.action_items) == 1
+    assert report.opportunity_count == 1
+    assert report.action_items[0].impact_direction == ImpactDirection.OPPORTUNITY
     assert report.action_items[0].verification is not None
     assert report.action_items[0].verification.status == VerificationStatus.VERIFIED_EXACT

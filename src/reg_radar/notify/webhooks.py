@@ -6,16 +6,23 @@ import os
 
 import httpx
 
-from reg_radar.models import SECTOR_PROFILES, ImpactReport, VerificationStatus
+from reg_radar.models import (
+    SECTOR_PROFILES,
+    ImpactDirection,
+    ImpactReport,
+    VerificationStatus,
+)
 
 
 def format_digest_markdown(report: ImpactReport) -> str:
-    """Render an ImpactReport into a compact, citation-verified Markdown digest."""
+    """Render an ImpactReport into a compact, citation-verified Markdown digest grouped by Risk vs Opportunity."""
     profile = SECTOR_PROFILES[report.sector]
     sector_label = profile.name_en if report.output_language == "en" else profile.name_tr
+    company_label = report.company_name or sector_label
     lines = [
         f"📡 *RegRadar Daily Digest* — `{report.issue_date.isoformat()}` (Issue `{report.issue_number}`)",
-        f"*Sector:* {sector_label} | *Provider:* `{report.provider_name}` | *Citation Verification:* `{report.verification_rate:.0%}`",
+        f"*Company:* {company_label} | *Risks:* 🔴 `{report.risk_count}` | *Opportunities:* 🟢 `{report.opportunity_count}` | *Filtered Noise:* `{report.filtered_out_count}`",
+        f"*Provider:* `{report.provider_name}` | *Citation Verification:* `{report.verification_rate:.0%}`",
         "",
         report.summary,
     ]
@@ -23,20 +30,32 @@ def format_digest_markdown(report: ImpactReport) -> str:
     if report.abstained:
         lines.extend(["", f"ℹ️ _Abstention:_ {report.abstention_reason or 'No relevant updates.'}"])
     else:
-        lines.append("")
-        for idx, item in enumerate(report.action_items, start=1):
-            badge = (
-                "✅"
-                if item.verification
-                and item.verification.status
-                in {VerificationStatus.VERIFIED_EXACT, VerificationStatus.VERIFIED_FUZZY}
-                else "⚠️"
-            )
-            deadline_str = f" | ⏰ `{item.deadline}`" if item.deadline else ""
-            lines.append(f"{idx}. {badge} *{item.title}* (`{item.severity.upper()}`{deadline_str})")
-            lines.append(f"   • {item.description}")
-            lines.append(f"   • _Citation:_ `{item.source_ref}`")
-            lines.append(f"   • _Quote:_ \"{item.quote[:180]}\"")
+        grouped = [
+            ("🔴 *Risks & Compliance Burdens*", ImpactDirection.RISK),
+            ("🟢 *Opportunities & Benefits*", ImpactDirection.OPPORTUNITY),
+            ("⚪ *Informational / Neutral*", ImpactDirection.NEUTRAL),
+        ]
+        for header, direction in grouped:
+            bucket = [i for i in report.action_items if i.impact_direction == direction]
+            if not bucket:
+                continue
+            lines.extend(["", header])
+            for idx, item in enumerate(bucket, start=1):
+                badge = (
+                    "✅"
+                    if item.verification
+                    and item.verification.status
+                    in {VerificationStatus.VERIFIED_EXACT, VerificationStatus.VERIFIED_FUZZY}
+                    else "⚠️"
+                )
+                deadline_str = f" | ⏰ `{item.deadline}`" if item.deadline else ""
+                lines.append(
+                    f"{idx}. {badge} *{item.title}* (`{item.relevance_score}/100` | `{item.severity.upper()}`{deadline_str})"
+                )
+                if item.company_rationale:
+                    lines.append(f"   • _Why it matters:_ {item.company_rationale}")
+                lines.append(f"   • _Citation:_ `{item.source_ref}`")
+                lines.append(f"   • _Quote:_ \"{item.quote[:180]}\"")
 
     lines.extend(["", f"_{report.disclaimer}_"])
     return "\n".join(lines)

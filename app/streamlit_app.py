@@ -1,4 +1,4 @@
-"""RegRadar Streamlit UI — Demo, Local Ollama (KVKK-friendly), and Cloud BYOK."""
+"""RegRadar Streamlit UI — Company Profile Filters, Risk vs Opportunity Briefs, Diff & Policy Check."""
 
 from __future__ import annotations
 
@@ -13,37 +13,57 @@ from reg_radar.diff.article_diff import compute_article_diff
 from reg_radar.ingestion.parser import extract_text_from_pdf_bytes
 from reg_radar.ingestion.resmi_gazete import ResmiGazeteClient, load_demo_issues
 from reg_radar.models import (
+    ACTIVITY_CATALOG,
+    COMPANY_PROFILE_PRESETS,
     SECTOR_PROFILES,
+    CompanyProfile,
+    CompanyScale,
     GazetteIssue,
+    ImpactDirection,
     SectorId,
     VerificationStatus,
 )
 from reg_radar.providers.base import LLMProvider, ProviderError, create_provider
 from reg_radar.providers.ollama_local import OllamaProvider
-from reg_radar.rag.impact_agent import ImpactAgent
+from reg_radar.rag.impact_agent import ImpactAgent, filter_report_items
 from reg_radar.rag.policy_gap import PolicyGapAnalyzer
 
 st.set_page_config(
-    page_title="RegRadar — Regulatory Diff & Compliance Agent",
+    page_title="RegRadar — Company-Tailored Regulatory Intelligence",
     page_icon="📡",
     layout="wide",
 )
 
 DEMO_POLICY_PATH = Path(__file__).resolve().parents[1] / "data" / "demo" / "sample_kvkk_policy.md"
 
+COMMON_REGULATORS = [
+    "TCMB",
+    "KVKK",
+    "BDDK",
+    "SPK",
+    "MASAK",
+    "Ticaret Bakanlığı",
+    "Sanayi ve Teknoloji Bakanlığı",
+    "BTK",
+    "EPDK",
+    "Sağlık Bakanlığı",
+    "Rekabet Kurumu",
+]
+
 UI_COPY = {
     "en": {
-        "subtitle": "Open-source, citation-verified regulatory monitor with GitHub-style article diffs, policy gap checks, BYOK cloud LLMs, and 100% local Ollama support.",
-        "sidebar_config": "Configuration",
+        "subtitle": (
+            "Filter regulatory noise with your Company Profile, separate Opportunities (benefits) "
+            "from Risks (burdens), inspect GitHub-style article diffs, and check policy gaps — "
+            "with BYOK cloud LLMs or 100% local Ollama."
+        ),
+        "sidebar_config": "Execution & Source",
         "mode_label": "Execution Mode",
         "source_label": "Official Gazette Source",
-        "sector_label": "Industry Sector Profile",
-        "tab_digest": "📋 Daily Impact Brief",
+        "tab_profile": "🏢 Company Profile & Filters",
+        "tab_digest": "📋 Impact Brief (Risk vs. Opportunity)",
         "tab_diff": "🔀 Article Diff Viewer",
         "tab_policy": "🛡️ Policy Gap Check",
-        "run_analysis": "Generate Verified Impact Brief",
-        "verified_badge": "Verified",
-        "unverified_badge": "Needs Verification",
         "abstention_title": "Abstention Guardrail Active",
         "diff_select_article": "Select an amended article from this issue",
         "diff_custom_toggle": "Or compare custom Old vs. New legal text",
@@ -57,17 +77,18 @@ UI_COPY = {
         ),
     },
     "tr": {
-        "subtitle": "GitHub tarzı madde diff'leri, iç politika çakışma kontrolü, BYOK bulut modelleri ve %100 yerel Ollama (KVKK dostu) destekli açık kaynak mevzuat takip ajanı.",
-        "sidebar_config": "Ayarlar",
+        "subtitle": (
+            "Kurum profilinizle gereksiz mevzuat gürültüsünü eleyin; şirketinizin yararına "
+            "(Fırsat) ve zararına (Risk/Yükümlülük) olan maddeleri ayırın, GitHub tarzı madde "
+            "diff'i inceleyin ve iç politika çakışmalarını kontrol edin."
+        ),
+        "sidebar_config": "Çalışma Modu & Kaynak",
         "mode_label": "Çalışma Modu",
         "source_label": "Resmî Gazete Kaynağı",
-        "sector_label": "Sektör Profili",
-        "tab_digest": "📋 Günlük Etki Özeti",
+        "tab_profile": "🏢 Kurum Profili & Filtreler",
+        "tab_digest": "📋 Etki Özeti (Yarar / Zarar)",
         "tab_diff": "🔀 Madde Diff Görüntüleyici",
         "tab_policy": "🛡️ İç Politika Çakışma Kontrolü",
-        "run_analysis": "Kaynak Doğrulamalı Özet Üret",
-        "verified_badge": "Doğrulandı",
-        "unverified_badge": "Doğrulama Gerekli",
         "abstention_title": "Çekimserlik (Abstention) Kuralı Aktif",
         "diff_select_article": "Bu sayıdaki değişiklik yapılan maddelerden seçin",
         "diff_custom_toggle": "Veya kendi Eski / Yeni madde metninizi karşılaştırın",
@@ -93,7 +114,186 @@ def _verification_badge(status: VerificationStatus | None, lang: str) -> str:
     return "⚠️ Unverified — Check Source" if lang == "en" else "⚠️ Doğrulanamadı — Kaynağı Kontrol Edin"
 
 
-def _build_sidebar() -> tuple[str, LLMProvider | None, GazetteIssue | None, SectorId]:
+def _direction_badge(direction: ImpactDirection, lang: str) -> str:
+    if direction == ImpactDirection.OPPORTUNITY:
+        return "🟢 OPPORTUNITY (Beneficial)" if lang == "en" else "🟢 YARARIMIZA (Fırsat / Avantaj)"
+    if direction == ImpactDirection.RISK:
+        return "🔴 RISK / BURDEN (Harmful)" if lang == "en" else "🔴 ZARARIMIZA (Risk / Yükümlülük)"
+    return "⚪ NEUTRAL (Informational)" if lang == "en" else "⚪ NÖTR (Bilgilendirme)"
+
+
+def _parse_csv_tags(raw: str) -> list[str]:
+    return [part.strip() for part in raw.split(",") if part.strip()]
+
+
+def _get_active_profile() -> CompanyProfile:
+    if "company_profile" not in st.session_state:
+        st.session_state["company_profile"] = COMPANY_PROFILE_PRESETS["fintech_startup"].model_copy(
+            deep=True
+        )
+    return st.session_state["company_profile"]
+
+
+def _render_company_profile_tab(lang: str) -> CompanyProfile:
+    """Interactive Company Profile builder used for pre-filtering and Benefit/Risk analysis."""
+    st.subheader(
+        "🏢 Configure Your Organization Profile"
+        if lang == "en"
+        else "🏢 Kurum Bilgileri ve Filtreleme Profili"
+    )
+    st.caption(
+        "Define your company's licenses, operating activities, regulators, and noise exclusions. "
+        "RegRadar uses this profile to filter out irrelevant laws and classify each update as "
+        "an **Opportunity (benefit)** or **Risk (burden)** specifically for your business."
+        if lang == "en"
+        else "Şirketinizin lisanslarını, faaliyet alanlarını, takip ettiği kurumları ve hariç "
+        "tutulacak gürültü konularını girin. RegRadar ilgisiz maddeleri eler ve her düzenlemeyi "
+        "şirketinize özel **Yararımıza (Fırsat)** veya **Zararımıza (Risk/Yükümlülük)** olarak ayırır."
+    )
+
+    p_col1, p_col2 = st.columns([2, 1])
+    with p_col1:
+        preset_key = st.selectbox(
+            "Load a Quick Company Preset" if lang == "en" else "Hazır Kurum Şablonu Yükle",
+            options=["fintech_startup", "ecommerce_marketplace", "ai_saas_b2b"],
+            format_func=lambda k: {
+                "fintech_startup": "💳 Fintech & Payment Scale-up (Acme Pay Tech A.Ş.)",
+                "ecommerce_marketplace": "🛒 E-Commerce Marketplace (Anatolia Market A.Ş.)",
+                "ai_saas_b2b": "🤖 B2B AI SaaS Startup (NovaCloud AI Ltd.)",
+            }[k],
+        )
+        if st.button(
+            "Apply Preset" if lang == "en" else "Şablonu Uygula",
+            use_container_width=False,
+        ):
+            st.session_state["company_profile"] = COMPANY_PROFILE_PRESETS[preset_key].model_copy(
+                deep=True
+            )
+            st.rerun()
+
+    with p_col2:
+        uploaded_profile = st.file_uploader(
+            "Import Profile (.json)" if lang == "en" else "Profil İçe Aktar (.json)",
+            type=["json"],
+        )
+        if uploaded_profile is not None:
+            try:
+                loaded = CompanyProfile.model_validate_json(
+                    uploaded_profile.read().decode("utf-8")
+                )
+                st.session_state["company_profile"] = loaded
+                st.success(f"Loaded profile: {loaded.company_name}")
+            except Exception as exc:
+                st.error(f"Invalid profile JSON: {exc}")
+
+    current = _get_active_profile()
+    st.divider()
+
+    c1, c2, c3 = st.columns([2, 1, 1])
+    company_name = c1.text_input(
+        "Company Name" if lang == "en" else "Şirket / Kurum Adı",
+        value=current.company_name,
+    )
+    scale = c2.selectbox(
+        "Company Scale" if lang == "en" else "Kurum Ölçeği",
+        options=list(CompanyScale),
+        index=list(CompanyScale).index(current.scale),
+        format_func=lambda s: {
+            CompanyScale.STARTUP: "Startup / SME (<50)" if lang == "en" else "Startup / KOBİ (<50)",
+            CompanyScale.SCALEUP: "Scale-up (50-250)" if lang == "en" else "Orta Ölçek (50-250)",
+            CompanyScale.ENTERPRISE: "Enterprise (250+)" if lang == "en" else "Büyük Kurum (250+)",
+        }[s],
+    )
+    revenue_options = ["under_50m_tl", "50m_to_500m_tl", "over_500m_tl"]
+    revenue_band = c3.selectbox(
+        "Annual Revenue Band" if lang == "en" else "Yıllık Ciro Bandı",
+        options=revenue_options,
+        index=revenue_options.index(current.annual_revenue_band),
+        format_func=lambda r: {
+            "under_50m_tl": "< 50M TL",
+            "50m_to_500m_tl": "50M – 500M TL",
+            "over_500m_tl": "> 500M TL",
+        }[r],
+    )
+
+    s1, s2 = st.columns(2)
+    primary_sector = s1.selectbox(
+        "Primary Sector" if lang == "en" else "Ana Sektör",
+        options=list(SectorId),
+        index=list(SectorId).index(current.primary_sector),
+        format_func=lambda s: SECTOR_PROFILES[s].name_en if lang == "en" else SECTOR_PROFILES[s].name_tr,
+    )
+    secondary_sectors = s2.multiselect(
+        "Secondary / Cross-Cutting Sectors" if lang == "en" else "İkincil / Kesişen Sektörler",
+        options=[s for s in SectorId if s != primary_sector],
+        default=[s for s in current.secondary_sectors if s != primary_sector],
+        format_func=lambda s: SECTOR_PROFILES[s].name_en if lang == "en" else SECTOR_PROFILES[s].name_tr,
+    )
+
+    activities = st.multiselect(
+        "Active Licenses, Operations & Risk/Benefit Triggers"
+        if lang == "en"
+        else "Aktif Lisanslar, Operasyonlar ve Filtreleme Kriterleri",
+        options=list(ACTIVITY_CATALOG.keys()),
+        default=[a for a in current.activities if a in ACTIVITY_CATALOG],
+        format_func=lambda k: str(
+            ACTIVITY_CATALOG[k]["label_en" if lang == "en" else "label_tr"]
+        ),
+    )
+
+    all_reg_options = list(dict.fromkeys([*COMMON_REGULATORS, *current.regulators_watched]))
+    regulators_watched = st.multiselect(
+        "Watched Regulatory Authorities" if lang == "en" else "Takip Edilen Düzenleyici Kurumlar",
+        options=all_reg_options,
+        default=current.regulators_watched,
+    )
+
+    k1, k2 = st.columns(2)
+    watch_kw_raw = k1.text_input(
+        "Priority Watch Keywords (boosts relevance, comma-separated)"
+        if lang == "en"
+        else "Öncelikli Anahtar Kelimeler (ilgi puanını artırır, virgülle ayırın)",
+        value=", ".join(current.watch_keywords),
+    )
+    exclude_kw_raw = k2.text_input(
+        "Exclude / Noise Keywords (auto-filtered out, comma-separated)"
+        if lang == "en"
+        else "Hariç Tutulacak / Gürültü Kelimeleri (otomatik elenir, virgülle ayırın)",
+        value=", ".join(current.exclude_keywords),
+    )
+
+    strategic_context = st.text_area(
+        "Company Business Model & Strategic Context (used by LLM to judge Risk vs. Opportunity)"
+        if lang == "en"
+        else "Şirket İş Modeli & Stratejik Bağlam (LLM'in Yarar/Zarar ayrımı yapması için)",
+        value=current.strategic_context,
+        height=90,
+    )
+
+    updated = CompanyProfile(
+        company_name=company_name.strip() or "My Organization",
+        primary_sector=primary_sector,
+        secondary_sectors=secondary_sectors,
+        scale=scale,
+        annual_revenue_band=revenue_band,
+        activities=activities,
+        regulators_watched=regulators_watched,
+        watch_keywords=_parse_csv_tags(watch_kw_raw),
+        exclude_keywords=_parse_csv_tags(exclude_kw_raw),
+        strategic_context=strategic_context.strip(),
+    )
+    st.session_state["company_profile"] = updated
+
+    st.download_button(
+        label="⬇️ Export Company Profile (.json)" if lang == "en" else "⬇️ Kurum Profilini İndir (.json)",
+        data=updated.model_dump_json(indent=2),
+        file_name="company_profile.json",
+        mime="application/json",
+    )
+    return updated
+
+
+def _build_sidebar() -> tuple[str, LLMProvider | None, GazetteIssue | None]:
     with st.sidebar:
         st.title("📡 RegRadar")
         lang = st.radio(
@@ -111,18 +311,18 @@ def _build_sidebar() -> tuple[str, LLMProvider | None, GazetteIssue | None, Sect
             options=[
                 "demo",
                 "ollama",
+                "gemini",
                 "openai",
                 "anthropic",
                 "grok",
-                "gemini",
             ],
             format_func=lambda m: {
                 "demo": "⚡ Demo Mode (Zero API Key)",
                 "ollama": "🔒 Local Ollama (100% Private / KVKK)",
+                "gemini": "☁️ Google Gemini (BYOK)",
                 "openai": "☁️ OpenAI (BYOK)",
                 "anthropic": "☁️ Anthropic Claude (BYOK)",
                 "grok": "☁️ xAI Grok (BYOK)",
-                "gemini": "☁️ Google Gemini (BYOK)",
             }[m],
         )
 
@@ -144,7 +344,7 @@ def _build_sidebar() -> tuple[str, LLMProvider | None, GazetteIssue | None, Sect
                 "openai": os.getenv("OPENAI_MODEL", "gpt-4.1-mini"),
                 "anthropic": os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-20250514"),
                 "grok": os.getenv("XAI_MODEL", "grok-3-mini"),
-                "gemini": os.getenv("GEMINI_MODEL", "gemini-helium"),
+                "gemini": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
             }
             env_key_names = {
                 "openai": "OPENAI_API_KEY",
@@ -201,85 +401,180 @@ def _build_sidebar() -> tuple[str, LLMProvider | None, GazetteIssue | None, Sect
                         st.error(f"Could not fetch live issue: {exc}")
             selected_issue = st.session_state.get("live_issue")
 
-        sector = st.selectbox(
-            copy["sector_label"],
-            options=list(SectorId),
-            format_func=lambda s: (
-                SECTOR_PROFILES[s].name_en if lang == "en" else SECTOR_PROFILES[s].name_tr
-            ),
-        )
-
+        active_profile = _get_active_profile()
         st.divider()
+        st.markdown(
+            f"**Active Profile:** `{active_profile.company_name}`  \n"
+            f"Activities: `{len(active_profile.activities)}` | "
+            f"Exclusions: `{len(active_profile.exclude_keywords)}`"
+        )
         st.caption(copy["disclaimer"])
 
-    return lang, provider, selected_issue, sector
+    return lang, provider, selected_issue
 
 
 def main() -> None:
-    lang, provider, issue, sector = _build_sidebar()
+    lang, provider, issue = _build_sidebar()
     copy = UI_COPY[lang]
 
     st.title("📡 RegRadar")
     st.caption(copy["subtitle"])
 
-    if issue is None:
-        st.info("Select a bundled demo issue or fetch a live date from the sidebar to begin.")
-        return
-
-    col1, col2, col3, col4 = st.columns(4)
-    col1.metric("Official Gazette Date", issue.issue_date.isoformat())
-    col2.metric("Issue Number", issue.issue_number)
-    col3.metric("Regulatory Acts", len(issue.entries))
-    col4.metric("Provider", provider.name if provider else "demo (offline)")
-
-    tab_digest, tab_diff, tab_policy = st.tabs(
-        [copy["tab_digest"], copy["tab_diff"], copy["tab_policy"]]
+    tab_digest, tab_profile, tab_diff, tab_policy = st.tabs(
+        [copy["tab_digest"], copy["tab_profile"], copy["tab_diff"], copy["tab_policy"]]
     )
 
-    # --- TAB 1: DAILY IMPACT BRIEF ---
+    # Render profile tab so changes immediately update session state
+    with tab_profile:
+        company_profile = _render_company_profile_tab(lang)
+
+    if issue is None:
+        with tab_digest:
+            st.info("Select a bundled demo issue or fetch a live date from the sidebar to begin.")
+        return
+
+    # --- TAB 1: COMPANY-TAILORED IMPACT BRIEF (RISK VS OPPORTUNITY) ---
     with tab_digest:
+        top1, top2, top3, top4 = st.columns(4)
+        top1.metric("Company Profile", company_profile.company_name)
+        top2.metric("Official Gazette", f"{issue.issue_date.isoformat()} (#{issue.issue_number})")
+        top3.metric("Total Gazette Acts", len(issue.entries))
+        top4.metric("Provider", provider.name if provider else "demo (offline)")
+
         try:
             agent = ImpactAgent(provider=provider)
-            report = agent.analyze(issue, sector, output_language=lang)
+            report = agent.analyze(
+                issue,
+                company_profile.primary_sector,
+                company_profile=company_profile,
+                output_language=lang,
+            )
         except ProviderError as exc:
             st.error(str(exc))
             report = None
 
         if report is not None:
-            st.markdown(f"### {issue.citation_prefix}")
             st.info(report.summary)
 
-            m1, m2, m3 = st.columns(3)
-            m1.metric("Action Items", len(report.action_items))
-            m2.metric("Citation Verification Rate", f"{report.verification_rate:.0%}")
-            m3.metric(
-                "Abstention Triggered",
-                "Yes" if report.abstained else "No",
+            k1, k2, k3, k4, k5 = st.columns(5)
+            k1.metric("🔴 Risks (Zararımıza)" if lang == "tr" else "🔴 Risks / Burdens", report.risk_count)
+            k2.metric(
+                "🟢 Fırsat (Yararımıza)" if lang == "tr" else "🟢 Opportunities",
+                report.opportunity_count,
+            )
+            k3.metric("⚪ Nötr" if lang == "tr" else "⚪ Neutral", report.neutral_count)
+            k4.metric(
+                "🧹 Elenen Gürültü" if lang == "tr" else "🧹 Filtered Noise",
+                report.filtered_out_count,
+            )
+            k5.metric(
+                "🛡️ Kaynak Doğrulama" if lang == "tr" else "🛡️ Citation Shield",
+                f"{report.verification_rate:.0%}",
             )
 
             if report.abstained:
                 st.warning(f"**{copy['abstention_title']}:** {report.abstention_reason}")
             else:
-                for idx, item in enumerate(report.action_items, start=1):
-                    sev_icon = {"high": "🔴", "medium": "🟠", "low": "🟢"}[item.severity]
-                    badge = _verification_badge(
+                st.divider()
+                f1, f2, f3, f4 = st.columns([2, 1.5, 1.5, 2])
+                direction_choice = f1.radio(
+                    "Impact Filter" if lang == "en" else "Yarar / Zarar Filtresi",
+                    options=["all", "risk", "opportunity", "neutral"],
+                    format_func=lambda d: {
+                        "all": "All" if lang == "en" else "Tümü",
+                        "risk": "🔴 Risks" if lang == "en" else "🔴 Zararımıza",
+                        "opportunity": "🟢 Opportunities" if lang == "en" else "🟢 Yararımıza",
+                        "neutral": "⚪ Neutral" if lang == "en" else "⚪ Nötr",
+                    }[d],
+                    horizontal=True,
+                )
+                min_rel = f2.slider(
+                    "Min Relevance" if lang == "en" else "Min. İlgi Puanı",
+                    min_value=0,
+                    max_value=100,
+                    value=0,
+                    step=5,
+                )
+                sev_filter = f3.multiselect(
+                    "Severity" if lang == "en" else "Önem Derecesi",
+                    options=["high", "medium", "low"],
+                    default=["high", "medium", "low"],
+                )
+                available_auths = sorted(
+                    {i.issuing_authority for i in report.action_items if i.issuing_authority}
+                )
+                auth_filter = f4.multiselect(
+                    "Regulator" if lang == "en" else "Düzenleyici Kurum",
+                    options=available_auths,
+                    default=available_auths,
+                )
+
+                filtered_items = filter_report_items(
+                    report,
+                    direction=direction_choice,
+                    min_relevance=min_rel,
+                    severities=sev_filter or None,
+                    authorities=auth_filter or None,
+                )
+
+                st.caption(
+                    f"Showing **{len(filtered_items)}** of **{len(report.action_items)}** items "
+                    f"(sorted by company relevance)."
+                    if lang == "en"
+                    else f"**{len(report.action_items)}** maddeden **{len(filtered_items)}** tanesi "
+                    "gösteriliyor (şirket ilgi puanına göre sıralı)."
+                )
+
+                if not filtered_items:
+                    st.info(
+                        "No items match the current view filters. Relax the direction or relevance slider."
+                        if lang == "en"
+                        else "Seçili filtrelerle eşleşen madde yok. Filtreyi genişletebilirsiniz."
+                    )
+
+                for idx, item in enumerate(filtered_items, start=1):
+                    dir_badge = _direction_badge(item.impact_direction, lang)
+                    shield_badge = _verification_badge(
                         item.verification.status if item.verification else None, lang
                     )
                     with st.container(border=True):
-                        st.markdown(f"#### {idx}. {sev_icon} {item.title}")
+                        h1, h2 = st.columns([4, 1])
+                        h1.markdown(f"#### {idx}. {item.title}")
+                        h2.markdown(f"**{item.relevance_score}/100**  \n{dir_badge}")
+
+                        if item.company_rationale:
+                            if item.impact_direction == ImpactDirection.OPPORTUNITY:
+                                st.success(item.company_rationale)
+                            elif item.impact_direction == ImpactDirection.RISK:
+                                st.error(item.company_rationale)
+                            else:
+                                st.info(item.company_rationale)
+
                         st.markdown(item.description)
-                        meta_cols = st.columns([2, 1, 2])
+
+                        meta_cols = st.columns([2, 1.2, 2])
                         meta_cols[0].markdown(f"**Citation:** `{item.source_ref}`")
                         meta_cols[1].markdown(
                             f"**Deadline:** `{item.deadline or 'Not specified'}`"
                         )
-                        meta_cols[2].markdown(f"**Shield:** {badge}")
+                        meta_cols[2].markdown(f"**Shield:** {shield_badge}")
+
+                        if item.matched_profile_factors:
+                            tags_str = " ".join(
+                                f"`{tag}`" for tag in item.matched_profile_factors[:6]
+                            )
+                            st.caption(
+                                f"Matched Company Profile Factors: {tags_str}"
+                                if lang == "en"
+                                else f"Eşleşen Kurum Profili Kriterleri: {tags_str}"
+                            )
+
                         with st.expander("Verbatim Source Quote"):
                             st.code(item.quote, language=None)
                             if item.verification and item.verification.warning:
                                 st.warning(item.verification.warning)
 
-    # --- TAB 2: GITHUB-STYLE ARTICLE DIFF VIEWER ---
+    # --- TAB 3: GITHUB-STYLE ARTICLE DIFF VIEWER ---
     with tab_diff:
         amendable_articles = [
             (entry, art)
@@ -341,7 +636,7 @@ def main() -> None:
             st.success(diff_result.plain_summary)
             st.markdown(diff_result.html_diff, unsafe_allow_html=True)
 
-    # --- TAB 3: INTERNAL POLICY GAP CHECK ---
+    # --- TAB 4: INTERNAL POLICY GAP CHECK ---
     with tab_policy:
         use_sample = st.checkbox(copy["policy_load_sample"], value=True)
         policy_text = ""

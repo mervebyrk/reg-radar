@@ -67,6 +67,55 @@
           "text": "MADDE 2 – Aynı Yönetmeliğin 16 ncı maddesinin ikinci fıkrasında yer alan \"otuz gün\" ibaresi \"on beş gün\" şeklinde değiştirilmiştir. Veri sorumluları, yurt dışına aktarım kapsamındaki aydınlatma metinlerini bu değişikliklere uygun şekilde günceller."
         }
       ]
+    },
+    {
+      "entry_id": "20260318-3",
+      "title": "Finansal Teknolojiler ve Yapay Zekâ Siber Güvenlik Uyum Yatırımlarının Desteklenmesi Hakkında Tebliğ",
+      "title_en": "Communiqué on Grants and Tax Incentives for Fintech, AI, and Cybersecurity Compliance Investments",
+      "section": "YÜRÜTME VE İDARE BÖLÜMÜ",
+      "category": "TEBLİĞ",
+      "issuing_authority": "Sanayi ve Teknoloji Bakanlığı",
+      "url": "https://www.resmigazete.gov.tr/eskiler/2026/03/20260318-3.htm",
+      "content_type": "html",
+      "tags": ["fintech", "saas", "ai_privacy"],
+      "raw_text": "MADDE 1 – Ödeme hizmeti sağlayıcıları, teknoloji geliştirme bölgesi şirketleri ve yapay zekâ yazılım girişimleri tarafından iki faktörlü kimlik doğrulama, yurt içi log saklama ve KVKK teknik güvenlik uyumu amacıyla yapılan altyapı harcamalarının yüzde 75'i 2.500.000 TL üst limite kadar geri ödemesiz hibe olarak desteklenir.\n\nMADDE 2 – Bu Tebliğ kapsamındaki siber güvenlik ve veri koruma yazılım lisans alımları damga vergisinden muaf tutulur ve Ar-Ge vergi indirimi kapsamında değerlendirilir. Başvurular 30/09/2026 tarihine kadar çevrimiçi modül üzerinden yapılır.\n\nMADDE 3 – Bu Tebliğ yayımı tarihinde yürürlüğe girer.",
+      "articles": [
+        {
+          "article_number": "MADDE 1",
+          "heading": "Siber Güvenlik ve Uyum Yatırımlarına %75 Geri Ödemesiz Hibe",
+          "amended_target": null,
+          "previous_text": null,
+          "text": "MADDE 1 – Ödeme hizmeti sağlayıcıları, teknoloji geliştirme bölgesi şirketleri ve yapay zekâ yazılım girişimleri tarafından iki faktörlü kimlik doğrulama, yurt içi log saklama ve KVKK teknik güvenlik uyumu amacıyla yapılan altyapı harcamalarının yüzde 75'i 2.500.000 TL üst limite kadar geri ödemesiz hibe olarak desteklenir."
+        },
+        {
+          "article_number": "MADDE 2",
+          "heading": "Damga Vergisi Muafiyeti ve Ar-Ge Vergi İndirimi",
+          "amended_target": null,
+          "previous_text": null,
+          "text": "MADDE 2 – Bu Tebliğ kapsamındaki siber güvenlik ve veri koruma yazılım lisans alımları damga vergisinden muaf tutulur ve Ar-Ge vergi indirimi kapsamında değerlendirilir. Başvurular 30/09/2026 tarihine kadar çevrimiçi modül üzerinden yapılır."
+        }
+      ]
+    },
+    {
+      "entry_id": "20260318-4",
+      "title": "6831 Sayılı Orman Kanunu Kapsamında Orman Emvali Kesim ve Nakliye İzinleri Yönetmeliği",
+      "title_en": "Regulation on Forestry Timber Harvesting and Transport Permits",
+      "section": "YÜRÜTME VE İDARE BÖLÜMÜ",
+      "category": "YÖNETMELİK",
+      "issuing_authority": "Tarım ve Orman Bakanlığı",
+      "url": "https://www.resmigazete.gov.tr/eskiler/2026/03/20260318-4.htm",
+      "content_type": "html",
+      "tags": [],
+      "raw_text": "MADDE 1 – Devlet ormanlarından elde edilen odun hammaddesinin damgalanması ve nakliye tezkerelerinin düzenlenmesi Orman Genel Müdürlüğü bölge müdürlüklerince yürütülür.\n\nMADDE 2 – Bu Yönetmelik yayımı tarihinde yürürlüğe girer.",
+      "articles": [
+        {
+          "article_number": "MADDE 1",
+          "heading": "Orman Emvali Nakliye Tezkeresi",
+          "amended_target": null,
+          "previous_text": null,
+          "text": "MADDE 1 – Devlet ormanlarından elde edilen odun hammaddesinin damgalanması ve nakliye tezkerelerinin düzenlenmesi Orman Genel Müdürlüğü bölge müdürlüklerince yürütülür."
+        }
+      ]
     }
   ]
 }
