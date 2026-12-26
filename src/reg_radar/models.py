@@ -433,6 +433,43 @@ COMPANY_PROFILE_PRESETS: dict[str, CompanyProfile] = {
 }
 
 
+def create_blank_company_profile() -> CompanyProfile:
+    """Return a clean empty CompanyProfile for manual user entry from scratch."""
+    return CompanyProfile(
+        company_name="",
+        primary_sector=SectorId.FINTECH,
+        secondary_sectors=[],
+        scale=CompanyScale.STARTUP,
+        annual_revenue_band="under_50m_tl",
+        activities=[],
+        regulators_watched=[],
+        watch_keywords=[],
+        exclude_keywords=[],
+        strategic_context="",
+    )
+
+
+def format_profile_factor(factor: str, language: Literal["en", "tr"] = "en") -> str:
+    """Convert an internal factor key like 'activity:payment_emoney_license' into a friendly badge."""
+    if ":" not in factor:
+        return factor
+    prefix, value = factor.split(":", 1)
+    if prefix == "activity" and value in ACTIVITY_CATALOG:
+        label = str(ACTIVITY_CATALOG[value]["label_en" if language == "en" else "label_tr"])
+        return f"⚙️ {label}"
+    if prefix == "sector":
+        try:
+            sec = SECTOR_PROFILES[SectorId(value)]
+            return f"🏷️ {sec.name_en if language == 'en' else sec.name_tr}"
+        except ValueError:
+            return f"🏷️ {value}"
+    if prefix == "regulator":
+        return f"🏛️ {value}"
+    if prefix == "keyword":
+        return f"🔑 {value}"
+    return factor
+
+
 class ActionItem(BaseModel):
     """A single actionable compliance requirement extracted with mandatory source grounding."""
 

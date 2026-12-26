@@ -77,3 +77,15 @@ def test_full_citation_eval_benchmark_passes_100_percent() -> None:
     assert metrics["failed"] == 0
     assert metrics["accuracy"] == 1.0
     assert metrics["hallucination_catch_rate"] == 1.0
+
+
+def test_source_ref_supports_merged_multi_day_issue_range() -> None:
+    issue = GazetteIssue(
+        issue_date=date(2026, 12, 27),
+        issue_number="33470–33473",
+        entries=[],
+    )
+    ok_in_range, _ = verify_source_ref_against_issue("RG 25.12.2026 / Sayı: 33471 / MADDE 1", issue)
+    ok_out_range, _ = verify_source_ref_against_issue("RG 01.01.2020 / Sayı: 99999 / MADDE 1", issue)
+    assert ok_in_range is True
+    assert ok_out_range is False

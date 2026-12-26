@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import urljoin
 
@@ -33,14 +33,14 @@ ISSUE_NUMBER_RE = re.compile(
 )
 LEADING_BULLET_RE = re.compile(r"^[\s\-–—•\xa0]+")
 CATEGORY_PATTERNS = [
-    ("KANUN", "KANUN"),
-    ("CUMHURBAŞKANI KARARI", "CUMHURBAŞKANI KARARI"),
-    ("CUMHURBAŞKANLIĞI KARARNAMESİ", "CUMHURBAŞKANLIĞI KARARNAMESİ"),
-    ("YÖNETMELİK", "YÖNETMELİK"),
-    ("TEBLİĞ", "TEBLİĞ"),
-    ("KURUL KARARI", "KURUL KARARI"),
-    ("GENELGE", "GENELGE"),
-    ("ANAYASA MAHKEMESİ", "YARGI KARARI"),
+    ("kanun", "KANUN"),
+    ("cumhurbaşkanı kararı", "CUMHURBAŞKANI KARARI"),
+    ("cumhurbaşkanlığı kararnamesi", "CUMHURBAŞKANLIĞI KARARNAMESİ"),
+    ("yönetmeli", "YÖNETMELİK"),
+    ("tebliğ", "TEBLİĞ"),
+    ("kurul kararı", "KURUL KARARI"),
+    ("genelge", "GENELGE"),
+    ("anayasa mahkemesi", "YARGI KARARI"),
 ]
 
 
@@ -84,15 +84,11 @@ def decode_gazette_bytes(content: bytes, declared_encoding: str | None = None) -
 
 
 def _infer_category(title: str, current_heading: str) -> str:
-    combined = f"{current_heading} {title}".upper()
+    combined = turkish_lower(f"{current_heading} {title}")
     for needle, category in CATEGORY_PATTERNS:
         if needle in combined:
             return category
-    if "YÖNETMELİ" in combined:
-        return "YÖNETMELİK"
-    if "TEBLİĞ" in combined:
-        return "TEBLİĞ"
-    if "KARAR" in combined:
+    if "karar" in combined:
         return "KARAR"
     return "DİĞER"
 
@@ -240,8 +236,10 @@ class ResmiGazeteClient:
         duplicate_index: int | None = None,
         fetch_contents: bool = True,
         max_entries: int | None = 15,
+        categories: list[str] | None = None,
+        keyword_filter: str = "",
     ) -> GazetteIssue:
-        """Fetch a daily Official Gazette issue and optionally download each entry's full text."""
+        """Fetch a daily Official Gazette issue with optional category/keyword filtering."""
         url = build_daily_url(issue_date, duplicate_index)
         response = self._client.get(url)
         response.raise_for_status()
@@ -252,6 +250,28 @@ class ResmiGazeteClient:
             source_url=url,
             duplicate_index=duplicate_index,
         )
+
+        # Optional pre-download filters (by category and/or comma-separated title keywords)
+        filtered_entries = list(issue.entries)
+        if categories:
+            allowed_cats = {turkish_lower(c) for c in categories}
+            filtered_entries = [
+                e for e in filtered_entries if turkish_lower(e.category) in allowed_cats
+            ]
+        if keyword_filter.strip():
+            terms = [
+                turkish_lower(k.strip()) for k in keyword_filter.split(",") if k.strip()
+            ]
+            if terms:
+                filtered_entries = [
+                    e
+                    for e in filtered_entries
+                    if any(
+                        t in turkish_lower(f"{e.title} {e.issuing_authority} {e.category}")
+                        for t in terms
+                    )
+                ]
+        issue.entries = filtered_entries
 
         if not fetch_contents:
             return issue
@@ -268,6 +288,77 @@ class ResmiGazeteClient:
                 # Skip transient single-entry failures without aborting the entire daily digest
                 continue
         return issue
+
+    def fetch_date_range(
+        self,
+        start_date: date,
+        end_date: date,
+        *,
+        max_entries_per_day: int = 8,
+        categories: list[str] | None = None,
+        keyword_filter: str = "",
+        max_days: int = 14,
+    ) -> tuple[GazetteIssue | None, list[date], list[date]]:
+        """Fetch Official Gazette issues across a date range, gracefully skipping holidays/404s.
+
+        Returns:
+            ``(combined_issue_or_none, published_dates, skipped_dates)``
+        """
+        if start_date > end_date:
+            start_date, end_date = end_date, start_date
+
+        # Cap range length for predictable performance
+        span = (end_date - start_date).days + 1
+        if span > max_days:
+            start_date = end_date - timedelta(days=max_days - 1)
+
+        published_dates: list[date] = []
+        skipped_dates: list[date] = []
+        collected_issues: list[GazetteIssue] = []
+
+        cursor = end_date
+        while cursor >= start_date:
+            try:
+                day_issue = self.fetch_daily_issue(
+                    cursor,
+                    fetch_contents=True,
+                    max_entries=max_entries_per_day,
+                    categories=categories,
+                    keyword_filter=keyword_filter,
+                )
+                published_dates.append(cursor)
+                collected_issues.append(day_issue)
+            except httpx.HTTPStatusError as exc:
+                if exc.response is not None and exc.response.status_code == 404:
+                    skipped_dates.append(cursor)
+                else:
+                    raise
+            cursor -= timedelta(days=1)
+
+        if not collected_issues:
+            return None, published_dates, skipped_dates
+
+        if len(collected_issues) == 1:
+            return collected_issues[0], published_dates, skipped_dates
+
+        # Merge multiple daily issues newest-first into a single analyzable GazetteIssue
+        merged_entries: list[GazetteEntry] = []
+        issue_numbers: list[str] = []
+        for iss in collected_issues:
+            issue_numbers.append(iss.issue_number)
+            for entry in iss.entries:
+                # Prefix date so multi-day provenance stays visible
+                if not entry.title.startswith("["):
+                    entry.title = f"[{iss.issue_date.strftime('%d.%m.%Y')} #{iss.issue_number}] {entry.title}"
+                merged_entries.append(entry)
+
+        combined = GazetteIssue(
+            issue_date=collected_issues[0].issue_date,
+            issue_number=f"{issue_numbers[-1]}–{issue_numbers[0]}",
+            source_url=collected_issues[0].source_url,
+            entries=merged_entries,
+        )
+        return combined, published_dates, skipped_dates
 
     def fetch_entry_text(self, url: str, content_type: str = "html") -> str:
         """Download and extract clean text from a single Official Gazette HTML or PDF entry."""

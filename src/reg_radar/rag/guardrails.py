@@ -142,6 +142,14 @@ def verify_source_ref_against_issue(source_ref: str, issue: GazetteIssue) -> tup
     has_issue_anchor = (
         issue.issue_number in source_ref or date_tr in source_ref or date_iso in source_ref
     )
+    # Support merged multi-day range issues such as "33470–33472"
+    if not has_issue_anchor and "–" in issue.issue_number:
+        parts = issue.issue_number.split("–", 1)
+        if parts[0].isdigit() and parts[1].isdigit():
+            lo, hi = int(parts[0]), int(parts[1])
+            cited_nums = [int(n) for n in re.findall(r"\b(\d{4,6})\b", source_ref)]
+            if any(lo <= num <= hi for num in cited_nums):
+                has_issue_anchor = True
     if not has_issue_anchor:
         return (
             False,

@@ -106,3 +106,58 @@ def test_parse_fihrist_html_handles_sayili_format_and_leading_dashes() -> None:
     assert issue.issue_number == "33472"
     assert len(issue.entries) == 1
     assert issue.entries[0].title == "6831 Sayılı Orman Kanunu Yönetmeliği"
+
+
+def test_fetch_date_range_skips_404_holidays_and_applies_category_filter() -> None:
+    day1_fihrist = (
+        '<html><head><meta charset="windows-1254"></head><body>'
+        "25 Aralık 2026 Tarihli ve 33471 Sayılı Resmî Gazete "
+        '<a href="20261225-1.htm">Ödeme Hizmetleri Yönetmeliği</a>'
+        '<a href="20261225-2.htm">Atama Kararı</a>'
+        "</body></html>"
+    ).encode("windows-1254")
+    day1_article = (
+        '<html><head><meta charset="windows-1254"></head><body>'
+        "<p>MADDE 1 – Ödeme kuruluşları 24 saat içinde bildirim yapar.</p>"
+        "</body></html>"
+    ).encode("windows-1254")
+    day3_fihrist = (
+        '<html><head><meta charset="windows-1254"></head><body>'
+        "27 Aralık 2026 Tarihli ve 33473 Sayılı Resmî Gazete "
+        '<a href="20261227-1.htm">KVKK Veri Koruma Tebliği</a>'
+        "</body></html>"
+    ).encode("windows-1254")
+    day3_article = (
+        '<html><head><meta charset="windows-1254"></head><body>'
+        "<p>MADDE 1 – Standart sözleşmeler çevrimiçi modül ile bildirilir.</p>"
+        "</body></html>"
+    ).encode("windows-1254")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path.endswith("20261225.htm"):
+            return httpx.Response(200, content=day1_fihrist)
+        if path.endswith("20261225-1.htm"):
+            return httpx.Response(200, content=day1_article)
+        if path.endswith("20261226.htm"):
+            return httpx.Response(404)  # Simulated holiday/no-issue day
+        if path.endswith("20261227.htm"):
+            return httpx.Response(200, content=day3_fihrist)
+        if path.endswith("20261227-1.htm"):
+            return httpx.Response(200, content=day3_article)
+        return httpx.Response(404)
+
+    mock_http = httpx.Client(transport=httpx.MockTransport(handler))
+    with ResmiGazeteClient(client=mock_http) as rg:
+        combined, published, skipped = rg.fetch_date_range(
+            date(2026, 12, 25),
+            date(2026, 12, 27),
+            categories=["YÖNETMELİK", "TEBLİĞ"],
+        )
+
+    assert combined is not None
+    assert len(published) == 2
+    assert len(skipped) == 1
+    assert combined.issue_number == "33471–33473"
+    assert len(combined.entries) == 2
+    assert all("Atama" not in e.title for e in combined.entries)
