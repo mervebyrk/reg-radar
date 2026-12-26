@@ -6,6 +6,7 @@ import httpx
 
 from reg_radar.ingestion.resmi_gazete import load_demo_issue
 from reg_radar.models import SectorId, VerificationStatus
+from reg_radar.providers.cloud import GeminiProvider
 from reg_radar.providers.ollama_local import OllamaProvider
 from reg_radar.rag.impact_agent import ImpactAgent
 from reg_radar.rag.policy_gap import PolicyGapAnalyzer
@@ -94,6 +95,58 @@ def test_ollama_provider_native_structured_output_with_mock_http() -> None:
     report = agent.analyze(issue, SectorId.FINTECH, output_language="en")
 
     assert report.provider_name == "ollama/qwen3:8b"
+    assert report.verification_rate == 1.0
+    assert len(report.action_items) == 1
+    assert report.action_items[0].verification is not None
+    assert report.action_items[0].verification.status == VerificationStatus.VERIFIED_EXACT
+
+
+def test_gemini_provider_interactions_v1_uses_header_auth_and_store_false() -> None:
+    issue = load_demo_issue("2026-03-18")
+    mock_interaction = {
+        "id": "int_test_123",
+        "status": "completed",
+        "steps": [
+            {
+                "type": "model_output",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": (
+                            '{"summary": "KVKK updated cross-border SCC filing rules.",'
+                            '"affected_sectors": ["AI Governance & Data Privacy (KVKK)"],'
+                            '"abstained": false,'
+                            '"abstention_reason": null,'
+                            '"action_items": [{"title": "File SCCs within 5 business days",'
+                            '"description": "Submit executed SCCs to KVKK within 5 business days.",'
+                            '"severity": "high",'
+                            '"deadline": "beş iş günü içinde",'
+                            '"quote": "imzalanmasından itibaren beş iş günü içinde fiziki olarak veya kayıtlı elektronik posta (KEP) ya da Kurul tarafından belirlenen çevrimiçi modül üzerinden Kuruma bildirilir.",'
+                            '"source_ref": "RG 18.03.2026 / Sayı: 33199 / MADDE 1",'
+                            '"entry_id": "20260318-2"}]}'
+                        ),
+                    }
+                ],
+            }
+        ],
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/v1/interactions"
+        assert "key=" not in str(request.url)
+        assert request.headers.get("x-goog-api-key") == "test-secret-key"
+        body = request.read().decode("utf-8")
+        assert '"store":false' in body or '"store": false' in body
+        return httpx.Response(200, json=mock_interaction)
+
+    provider = GeminiProvider(
+        api_key="test-secret-key",
+        model="gemini-helium",
+        client=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    report = ImpactAgent(provider=provider).analyze(issue, SectorId.AI_PRIVACY, output_language="en")
+
+    assert report.provider_name == "gemini/gemini-helium"
     assert report.verification_rate == 1.0
     assert len(report.action_items) == 1
     assert report.action_items[0].verification is not None

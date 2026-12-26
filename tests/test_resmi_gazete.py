@@ -91,3 +91,18 @@ def test_load_demo_issues_returns_bundled_dataset() -> None:
     issues = load_demo_issues()
     assert len(issues) >= 2
     assert all(len(issue.entries) >= 2 for issue in issues)
+
+
+def test_parse_fihrist_html_handles_sayili_format_and_leading_dashes() -> None:
+    live_style_html = """
+    <html>
+      <body>
+        <div>26 Aralık 2026 Tarihli ve 33472 Sayılı Resmî Gazete</div>
+        <a href="20261226-1.htm">––\xa0 6831 Sayılı Orman Kanunu Yönetmeliği</a>
+      </body>
+    </html>
+    """
+    issue = parse_fihrist_html(live_style_html, date(2026, 12, 26))
+    assert issue.issue_number == "33472"
+    assert len(issue.entries) == 1
+    assert issue.entries[0].title == "6831 Sayılı Orman Kanunu Yönetmeliği"

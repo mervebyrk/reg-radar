@@ -17,12 +17,30 @@ from reg_radar.providers.base import LLMProvider
 from reg_radar.rag.guardrails import verify_policy_gap_report
 
 
+class _PolicyConflictDraft(BaseModel):
+    """LLM-generated policy conflict schema (dual verification runs deterministically afterward)."""
+
+    policy_section: str = Field(description="Heading or paragraph reference in the internal policy.")
+    policy_excerpt: str = Field(
+        description="Verbatim excerpt from the user's uploaded policy that may conflict."
+    )
+    regulation_quote: str = Field(
+        description="Verbatim quote from the Official Gazette entry that creates the conflict."
+    )
+    source_ref: str = Field(
+        description="Mandatory Official Gazette citation (Date / Issue / Article)."
+    )
+    risk_level: Literal["high", "medium", "low"] = "medium"
+    explanation: str = Field(description="Why the internal policy clause conflicts or falls short.")
+    recommended_update: str = Field(description="Concrete wording or process change to close the gap.")
+
+
 class _LLMPolicyGapDraft(BaseModel):
     """Structured schema requested from cloud/local LLM providers for policy gap checks."""
 
     overall_status: Literal["conflicts_found", "aligned", "insufficient_evidence"]
     summary: str
-    conflicts: list[PolicyConflict] = Field(default_factory=list)
+    conflicts: list[_PolicyConflictDraft] = Field(default_factory=list)
     abstained: bool = False
     abstention_reason: str | None = None
 
@@ -293,7 +311,7 @@ class PolicyGapAnalyzer:
             output_language=output_language,
             overall_status=draft.overall_status,
             summary=draft.summary,
-            conflicts=draft.conflicts,
+            conflicts=[PolicyConflict(**c.model_dump()) for c in draft.conflicts],
             abstained=draft.abstained,
             abstention_reason=draft.abstention_reason,
             provider_name=self.provider.name,

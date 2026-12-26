@@ -9,6 +9,8 @@ from typing import TypeVar
 
 from pydantic import BaseModel
 
+from reg_radar.config import load_dotenv
+
 T = TypeVar("T", bound=BaseModel)
 
 JSON_BLOCK_RE = re.compile(r"```(?:json)?\s*(\{.*\}|\[.*\])\s*```", re.DOTALL)
@@ -58,6 +60,7 @@ def create_provider(
     base_url: str | None = None,
 ) -> LLMProvider | None:
     """Instantiate a configured LLM provider, or return None for offline Demo mode."""
+    load_dotenv()
     normalized = provider_name.strip().lower()
     if normalized in {"demo", "offline", ""}:
         return None
@@ -96,7 +99,7 @@ def create_provider(
     if normalized in {"gemini", "google"}:
         return GeminiProvider(
             api_key=api_key or os.getenv("GEMINI_API_KEY", ""),
-            model=model or os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+            model=model or os.getenv("GEMINI_MODEL", "gemini-helium"),
         )
 
     raise ValueError(

@@ -30,6 +30,28 @@ DEADLINE_RE = re.compile(
 )
 
 
+class _ActionItemDraft(BaseModel):
+    """LLM-generated action item schema (verification is computed deterministically later)."""
+
+    title: str = Field(description="Short imperative compliance action title.")
+    description: str = Field(description="Clear explanation of what changed and what teams must do.")
+    severity: Literal["high", "medium", "low"] = "medium"
+    deadline: str | None = Field(
+        default=None,
+        description="Explicit compliance deadline or effective date if stated in the source text.",
+    )
+    quote: str = Field(
+        description="Verbatim quote copied directly from the source regulatory text supporting this item."
+    )
+    source_ref: str = Field(
+        description="Mandatory citation in format 'RG DD.MM.YYYY / Sayı: XXXXX / MADDE Y'."
+    )
+    entry_id: str = Field(
+        default="",
+        description="Source GazetteEntry ID where the quote originates.",
+    )
+
+
 class _LLMImpactDraft(BaseModel):
     """Schema requested directly from cloud/local LLM providers."""
 
@@ -45,7 +67,7 @@ class _LLMImpactDraft(BaseModel):
         default=None,
         description="Explicit explanation when abstained=true.",
     )
-    action_items: list[ActionItem] = Field(default_factory=list)
+    action_items: list[_ActionItemDraft] = Field(default_factory=list)
 
 
 def filter_entries_for_sector(
@@ -249,8 +271,14 @@ class ImpactAgent:
             return _build_demo_impact_report(issue, sector, output_language=output_language)
 
         profile = SECTOR_PROFILES[sector]
-        ranked = filter_entries_for_sector(issue, sector)
-        candidate_entries = [e for e, _ in ranked[:5]] or issue.entries[:4]
+        ranked = [
+            (entry, score)
+            for entry, score in filter_entries_for_sector(issue, sector)
+            if entry.raw_text.strip()
+        ]
+        candidate_entries = [e for e, _ in ranked[:5]] or [
+            e for e in issue.entries if e.raw_text.strip()
+        ][:4]
 
         if not candidate_entries:
             return _build_demo_impact_report(issue, sector, output_language=output_language)
@@ -320,7 +348,9 @@ class ImpactAgent:
                 affected_sectors=draft.affected_sectors,
                 abstained=draft.abstained,
                 abstention_reason=draft.abstention_reason,
-                action_items=draft.action_items,
+                action_items=[
+                    ActionItem(**item.model_dump()) for item in draft.action_items
+                ],
                 provider_name=self.provider.name,
             )
             verified = verify_impact_report(report, issue)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from typing import TypeVar
 
 import httpx
@@ -11,6 +12,35 @@ from pydantic import BaseModel, ValidationError
 from reg_radar.providers.base import LLMProvider, ProviderError, extract_json_payload
 
 T = TypeVar("T", bound=BaseModel)
+
+RETRYABLE_STATUS_CODES = {429, 502, 503, 504}
+
+
+def _post_with_retry(
+    url: str,
+    *,
+    headers: dict[str, str],
+    payload: dict,
+    timeout: float,
+    client: httpx.Client | None = None,
+    max_retries: int = 2,
+) -> httpx.Response:
+    """POST JSON with brief exponential backoff on transient 429/502/503/504 responses."""
+    last_resp: httpx.Response | None = None
+    for attempt in range(max_retries + 1):
+        if client is not None:
+            resp = client.post(url, headers=headers, json=payload)
+        else:
+            with httpx.Client(timeout=timeout) as http:
+                resp = http.post(url, headers=headers, json=payload)
+        if resp.status_code not in RETRYABLE_STATUS_CODES or attempt == max_retries:
+            resp.raise_for_status()
+            return resp
+        last_resp = resp
+        time.sleep(1.5 * (attempt + 1))
+    assert last_resp is not None
+    last_resp.raise_for_status()
+    return last_resp
 
 
 class OpenAIProvider(LLMProvider):
@@ -65,17 +95,19 @@ class OpenAIProvider(LLMProvider):
         }
 
         try:
-            if self._client is not None:
-                resp = self._client.post(
-                    f"{self.base_url}/chat/completions", headers=headers, json=payload
-                )
-            else:
-                with httpx.Client(timeout=self._timeout) as client:
-                    resp = client.post(
-                        f"{self.base_url}/chat/completions", headers=headers, json=payload
-                    )
-            resp.raise_for_status()
+            resp = _post_with_retry(
+                f"{self.base_url}/chat/completions",
+                headers=headers,
+                payload=payload,
+                timeout=self._timeout,
+                client=self._client,
+            )
             body = resp.json()
+        except httpx.HTTPStatusError as exc:
+            detail = exc.response.text[:400] if exc.response is not None else str(exc)
+            raise ProviderError(
+                f"{self.name} HTTP {exc.response.status_code if exc.response else 'error'}: {detail}"
+            ) from exc
         except httpx.HTTPError as exc:
             raise ProviderError(f"{self.name} request failed: {exc}") from exc
 
@@ -163,17 +195,19 @@ class AnthropicProvider(LLMProvider):
         }
 
         try:
-            if self._client is not None:
-                resp = self._client.post(
-                    "https://api.anthropic.com/v1/messages", headers=headers, json=payload
-                )
-            else:
-                with httpx.Client(timeout=self._timeout) as client:
-                    resp = client.post(
-                        "https://api.anthropic.com/v1/messages", headers=headers, json=payload
-                    )
-            resp.raise_for_status()
+            resp = _post_with_retry(
+                "https://api.anthropic.com/v1/messages",
+                headers=headers,
+                payload=payload,
+                timeout=self._timeout,
+                client=self._client,
+            )
             body = resp.json()
+        except httpx.HTTPStatusError as exc:
+            detail = exc.response.text[:400] if exc.response is not None else str(exc)
+            raise ProviderError(
+                f"{self.name} HTTP {exc.response.status_code if exc.response else 'error'}: {detail}"
+            ) from exc
         except httpx.HTTPError as exc:
             raise ProviderError(f"{self.name} request failed: {exc}") from exc
 
@@ -190,14 +224,14 @@ class AnthropicProvider(LLMProvider):
 
 
 class GeminiProvider(LLMProvider):
-    """Google Gemini BYOK provider using native JSON output mode."""
+    """Google Gemini BYOK provider using the v1 Interactions API with native JSON schema output."""
 
     is_local: bool = False
 
     def __init__(
         self,
         api_key: str,
-        model: str = "gemini-2.5-flash",
+        model: str = "gemini-helium",
         timeout: float = 90.0,
         client: httpx.Client | None = None,
     ) -> None:
@@ -209,6 +243,24 @@ class GeminiProvider(LLMProvider):
         self._timeout = timeout
         self._client = client
 
+    @staticmethod
+    def _extract_interaction_text(body: dict) -> str:
+        """Extract the final model text output from a Gemini Interactions API response."""
+        steps = body.get("steps") or []
+        text_chunks: list[str] = []
+        for step in reversed(steps):
+            if step.get("type") == "model_output":
+                for part in step.get("content") or []:
+                    if part.get("type") == "text" and part.get("text"):
+                        text_chunks.append(part["text"])
+                if text_chunks:
+                    return "\n".join(text_chunks)
+        # Fallback for legacy outputs[] shape if encountered
+        for out in reversed(body.get("outputs") or []):
+            if out.get("type") == "text" and out.get("text"):
+                return out["text"]
+        return ""
+
     def generate_structured(
         self,
         *,
@@ -217,43 +269,42 @@ class GeminiProvider(LLMProvider):
         schema: type[T],
         temperature: float = 0.0,
     ) -> T:
-        schema_json = json.dumps(schema.model_json_schema(), ensure_ascii=False)
-        url = (
-            f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{self.model}:generateContent?key={self.api_key}"
-        )
+        url = "https://generativelanguage.googleapis.com/v1/interactions"
+        headers = {
+            "x-goog-api-key": self.api_key,
+            "Content-Type": "application/json",
+        }
         payload = {
-            "systemInstruction": {
-                "parts": [
-                    {
-                        "text": (
-                            f"{system_prompt}\n\n"
-                            f"Return ONLY valid JSON matching this schema:\n{schema_json}"
-                        )
-                    }
-                ]
-            },
-            "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-            "generationConfig": {
-                "temperature": temperature,
-                "responseMimeType": "application/json",
+            "model": self.model,
+            "system_instruction": system_prompt,
+            "input": user_prompt,
+            "store": False,
+            "generation_config": {"temperature": temperature},
+            "response_format": {
+                "type": "text",
+                "mime_type": "application/json",
+                "schema": schema.model_json_schema(),
             },
         }
 
         try:
-            if self._client is not None:
-                resp = self._client.post(url, json=payload)
-            else:
-                with httpx.Client(timeout=self._timeout) as client:
-                    resp = client.post(url, json=payload)
-            resp.raise_for_status()
+            resp = _post_with_retry(
+                url,
+                headers=headers,
+                payload=payload,
+                timeout=self._timeout,
+                client=self._client,
+            )
             body = resp.json()
+        except httpx.HTTPStatusError as exc:
+            detail = exc.response.text[:400] if exc.response is not None else str(exc)
+            raise ProviderError(
+                f"{self.name} HTTP {exc.response.status_code if exc.response else 'error'}: {detail}"
+            ) from exc
         except httpx.HTTPError as exc:
             raise ProviderError(f"{self.name} request failed: {exc}") from exc
 
-        candidates = body.get("candidates") or []
-        parts = ((candidates[0].get("content") or {}).get("parts") or []) if candidates else []
-        content = parts[0].get("text", "") if parts else ""
+        content = self._extract_interaction_text(body)
         if not content:
             raise ProviderError(f"{self.name} returned an empty response.")
 

@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import os
 from datetime import date
 from pathlib import Path
 
 import streamlit as st
 
+from reg_radar.config import load_dotenv
 from reg_radar.diff.article_diff import compute_article_diff
 from reg_radar.ingestion.parser import extract_text_from_pdf_bytes
 from reg_radar.ingestion.resmi_gazete import ResmiGazeteClient, load_demo_issues
@@ -137,19 +139,30 @@ def _build_sidebar() -> tuple[str, LLMProvider | None, GazetteIssue | None, Sect
                 model_name = st.text_input("Local Model", value="qwen3:8b")
             provider = OllamaProvider(model=model_name, base_url=ollama_url)
         elif mode in {"openai", "anthropic", "grok", "gemini"}:
+            load_dotenv()
             default_models = {
-                "openai": "gpt-4.1-mini",
-                "anthropic": "claude-sonnet-4-20250514",
-                "grok": "grok-3-mini",
-                "gemini": "gemini-2.5-flash",
+                "openai": os.getenv("OPENAI_MODEL", "gpt-4.1-mini"),
+                "anthropic": os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-20250514"),
+                "grok": os.getenv("XAI_MODEL", "grok-3-mini"),
+                "gemini": os.getenv("GEMINI_MODEL", "gemini-helium"),
             }
-            api_key = st.text_input(
-                f"{mode.title()} API Key (BYOK — stays in session)",
+            env_key_names = {
+                "openai": "OPENAI_API_KEY",
+                "anthropic": "ANTHROPIC_API_KEY",
+                "grok": "XAI_API_KEY",
+                "gemini": "GEMINI_API_KEY",
+            }
+            env_key = os.getenv(env_key_names[mode], "")
+            api_key_input = st.text_input(
+                f"{mode.title()} API Key (BYOK — optional if set in .env)",
                 type="password",
             )
+            effective_key = api_key_input or env_key
+            if env_key and not api_key_input:
+                st.success(f"Loaded `{env_key_names[mode]}` from local `.env`.")
             model_name = st.text_input("Model", value=default_models[mode])
-            if api_key:
-                provider = create_provider(mode, api_key=api_key, model=model_name)
+            if effective_key:
+                provider = create_provider(mode, api_key=effective_key, model=model_name)
             else:
                 st.warning("Enter an API key above, or switch to Demo / Local Ollama mode.")
 

@@ -27,7 +27,11 @@ DEFAULT_HEADERS = {
     "Accept-Language": "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7",
 }
 
-ISSUE_NUMBER_RE = re.compile(r"Say[ıi]\s*[:\-]?\s*(\d{4,6})", re.IGNORECASE)
+ISSUE_NUMBER_RE = re.compile(
+    r"(?:Say[ıi]\s*[:\-]?\s*(\d{4,6})|(\d{4,6})\s+Say[ıi]l[ıi])",
+    re.IGNORECASE,
+)
+LEADING_BULLET_RE = re.compile(r"^[\s\-–—•\xa0]+")
 CATEGORY_PATTERNS = [
     ("KANUN", "KANUN"),
     ("CUMHURBAŞKANI KARARI", "CUMHURBAŞKANI KARARI"),
@@ -123,7 +127,11 @@ def parse_fihrist_html(
     soup = BeautifulSoup(html, "html.parser")
     full_text = soup.get_text(" ", strip=True)
     issue_match = ISSUE_NUMBER_RE.search(full_text)
-    issue_number = issue_match.group(1) if issue_match else issue_date.strftime("%Y%m%d")
+    issue_number = (
+        (issue_match.group(1) or issue_match.group(2))
+        if issue_match
+        else issue_date.strftime("%Y%m%d")
+    )
 
     ymd = issue_date.strftime("%Y%m%d")
     base_for_join = source_url or build_daily_url(issue_date, duplicate_index)
@@ -147,17 +155,27 @@ def parse_fihrist_html(
             continue
 
         href = (element.get("href") or "").strip()
-        title = re.sub(r"\s+", " ", element.get_text(" ", strip=True))
+        raw_title = re.sub(r"\s+", " ", element.get_text(" ", strip=True))
+        title = LEADING_BULLET_RE.sub("", raw_title).strip()
         if not href or not title:
             continue
 
-        # Filter to actual daily regulation items (.htm / .pdf belonging to this issue)
+        # Filter to actual daily regulation items (.htm / .pdf belonging to this issue),
+        # skipping announcement/auction pages under /ilanlar/
         lower_href = href.lower()
-        is_item_link = (
-            ymd in href
-            and (lower_href.endswith(".htm") or lower_href.endswith(".html") or lower_href.endswith(".pdf"))
-            and not lower_href.endswith(f"{ymd}.htm")
-        ) or "fihrist-item" in classes
+        is_announcement = "ilanlar/" in lower_href or "ilansayfasi" in lower_href
+        is_item_link = not is_announcement and (
+            (
+                ymd in href
+                and (
+                    lower_href.endswith(".htm")
+                    or lower_href.endswith(".html")
+                    or lower_href.endswith(".pdf")
+                )
+                and not lower_href.endswith(f"{ymd}.htm")
+            )
+            or "fihrist-item" in classes
+        )
         if not is_item_link:
             continue
 

@@ -107,7 +107,7 @@ Supported providers:
 | **OpenAI (BYOK)** | `--provider openai` | OpenAI API | `response_format: json_object` + Pydantic v2 |
 | **Anthropic Claude (BYOK)** | `--provider anthropic` | Anthropic API | Forced `tool_use` JSON schema |
 | **xAI Grok (BYOK)** | `--provider grok` | xAI API | OpenAI-compatible JSON mode |
-| **Google Gemini (BYOK)** | `--provider gemini` | Google Gemini API | `responseMimeType: application/json` |
+| **Google Gemini (BYOK)** | `--provider gemini` | Google Gemini API (`store=false`) | v1 Interactions API `response_format` JSON schema (`gemini-helium`) |
 
 ---
 

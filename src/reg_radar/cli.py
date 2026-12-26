@@ -8,6 +8,7 @@ import os
 import sys
 from datetime import date
 
+from reg_radar.config import load_dotenv
 from reg_radar.ingestion.resmi_gazete import ResmiGazeteClient, load_demo_issue
 from reg_radar.models import SectorId
 from reg_radar.notify.webhooks import format_digest_markdown, send_notifications
@@ -111,6 +112,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    load_dotenv()
     parser = build_parser()
     args = parser.parse_args(argv)
     return int(args.func(args))
