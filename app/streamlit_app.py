@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import os
 from datetime import date, timedelta
 from pathlib import Path
@@ -156,6 +157,26 @@ def _direction_badge(direction: ImpactDirection, lang: str) -> str:
     if direction == ImpactDirection.RISK:
         return "🔴 RISK / BURDEN (Harmful)" if lang == "en" else "🔴 ZARARIMIZA (Risk / Yükümlülük)"
     return "⚪ NEUTRAL (Informational)" if lang == "en" else "⚪ NÖTR (Bilgilendirme)"
+
+
+def _render_wrapped_quote(quote_text: str) -> None:
+    """Render a verbatim legal quote as a clean, word-wrapped paragraph without horizontal scroll."""
+    escaped = html.escape(quote_text.strip())
+    st.markdown(
+        f"""<div style="
+            background: rgba(128, 128, 128, 0.08);
+            border-left: 3px solid #2563eb;
+            border-radius: 6px;
+            padding: 12px 14px;
+            margin: 4px 0 8px 0;
+            font-size: 0.94rem;
+            line-height: 1.65;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        ">{escaped}</div>""",
+        unsafe_allow_html=True,
+    )
 
 
 def _parse_csv_tags(raw: str) -> list[str]:
@@ -926,7 +947,7 @@ def _render_policy_gap_tab(
                     st.caption(
                         f"{'Your Policy Excerpt' if lang == 'en' else 'İç Politikanızdaki İlgili Bölüm'} ({p_badge})"
                     )
-                    st.code(conflict.policy_excerpt, language=None)
+                    _render_wrapped_quote(conflict.policy_excerpt)
                 with c2:
                     r_badge = _verification_badge(
                         conflict.regulation_verification.status
@@ -935,7 +956,7 @@ def _render_policy_gap_tab(
                         lang,
                     )
                     st.caption(f"Resmî Gazete `{conflict.source_ref}` ({r_badge})")
-                    st.code(conflict.regulation_quote, language=None)
+                    _render_wrapped_quote(conflict.regulation_quote)
 
 
 def main() -> None:
@@ -1192,7 +1213,7 @@ def main() -> None:
                             if lang == "en"
                             else "📜 Birebir Resmî Gazete Alıntısını Gör"
                         ):
-                            st.code(item.quote, language=None)
+                            _render_wrapped_quote(item.quote)
                             if item.verification and item.verification.warning:
                                 st.warning(item.verification.warning)
 
